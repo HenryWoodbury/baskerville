@@ -4,7 +4,8 @@ import { createWind, Z_SCALE } from "./wind.js";
 import { createFlurry } from "./flurry.js";
 import { createRenderer } from "./render.js";
 import { createPanel } from "./panel.js";
-import { applyTheme, onSkyChange, saveChoice } from "./theme.js";
+import { applyTheme, onSkyChange } from "./theme.js";
+import { setupSheets } from "./sheets.js";
 
 const MAX_DT = 1 / 30;
 const PREWARM_SECONDS = 26;      // open mid-snowfall rather than on an empty sky
@@ -45,7 +46,6 @@ function advance(dt) {
 function applySettings(values, changed) {
   if (changed.has("theme")) {
     applyTheme(values.theme);
-    saveChoice(values.theme);
   }
   if (changed.has("mix") || changed.has("capitals")) flurry.reletter();
   if (changed.has("depth")) flurry.redepth();
@@ -64,8 +64,8 @@ async function useFont() {
 
 async function start() {
   applyTheme(config.values.theme); // first, so a startup error notice is readable
-  saveChoice(config.values.theme);
   registerFonts();
+  setupSheets();
   // The default is also the fallback and size reference; without it, serif stands in.
   await loadFont(DEFAULT_FONT).catch(console.warn);
   renderer.resize();
@@ -82,8 +82,8 @@ async function start() {
   addEventListener("keydown", (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("select")) return;
     if (e.key === "h" || e.key === "H") document.body.classList.toggle("bare");
-    // Space keeps its usual job on buttons.
-    if (e.code === "Space" && !e.target.matches("button")) {
+    // Space keeps its usual job on buttons and in the Help and Credits boxes.
+    if (e.code === "Space" && !e.target.closest?.("button, .sheet")) {
       e.preventDefault();
       paused = !paused;
     }

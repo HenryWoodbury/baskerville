@@ -8,11 +8,137 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <h1 class="offscreen">Baskerville</h1>
   <canvas id="sky" role="img" aria-label="Letters drifting down like snow"></canvas>
 
-  <button id="panel-toggle" type="button" aria-controls="panel" aria-expanded="false">Weather</button>
-  <aside id="panel" hidden aria-label="Weather settings"></aside>
+  <button id="panel-toggle" type="button" popovertarget="panel">Mood</button>
+  <aside id="panel" popover aria-labelledby="mood-title">
+    <header class="box-header">
+      <h2 id="mood-title">Mood</h2>
+      <button class="close" type="button" aria-label="Close" popovertarget="panel" popovertargetaction="hide">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </header>
+    <div class="box-body"></div>
+  </aside>
   <p id="notice" role="alert" hidden></p>
+
+
+  <aside id="help" class="sheet" popover aria-labelledby="help-title">
+    <header class="box-header">
+      <h2 id="help-title">Help</h2>
+      <button class="close" type="button" aria-label="Close" popovertarget="help" popovertargetaction="hide">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </header>
+    <div class="box-body">
+      <p>H toggles control visibility.</p>
+      <p>Space toggles pause and restart.</p>
+    </div>
+  </aside>
+
+  <aside id="credits" class="sheet" popover aria-labelledby="credits-title">
+    <header class="box-header">
+      <h2 id="credits-title">Credits</h2>
+      <button class="close" type="button" aria-label="Close" popovertarget="credits" popovertargetaction="hide">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </header>
+    <div class="box-body">
+        <p><a target="_blank" href="https://en.wikipedia.org/wiki/John_Baskerville">John Baskerville's</a> eponymous
+          typeface combines an elegance of form with unique peculiarities. Thus, it is
+          highly suitable for this project.</p>
+        <p><a target="_blank" class="button" href="https://donate.wikimedia.org/">Donate to Wikipedia</a></p>
+        <section>
+          <h3>Typefaces</h3>
+        <p>The default <a target="_blank" href="https://fonts.google.com/specimen/Baskervville">Baskervville</a> and
+          additional typeface options are extrapolated from the Baskerville type. All four are used under the SIL Open Font License 1.1.</p>
+
+        <article>
+          <h4 data-font="Baskerville">Baskervville</h4>
+          <blockquote cite="https://github.com/anrt-type/ANRT-Baskervville#readme">
+            <p>A revival of Jacob’s Baskerwille, itself revived from Baskerville’s typeface.</p>
+            <footer>—<a target="_blank" href="https://github.com/anrt-type/ANRT-Baskervville#readme">ANRT’s project notes</a></footer>
+          </blockquote>
+          <p>Credit: ANRT (Atelier National de Recherche typographique), Nancy. By Alexis Faudot,
+            Rémi Forte, Morgane Pierson, Rafael Ribas, Tanguy Vanlaeys, and Rosalie Wagner.</p>
+          <p class="links">
+            <a target="_blank" href="https://fonts.google.com/specimen/Baskervville">Specimen</a>
+            <a target="_blank" href="https://github.com/anrt-type/ANRT-Baskervville">Project</a>
+            <a target="_blank" href="fonts/OFL-baskervville.txt">License</a>
+          </p>
+        </article>
+
+        <article>
+          <h4 data-font="Libre Baskerville">Libre Baskerville</h4>
+          <blockquote cite="https://github.com/impallari/Libre-Baskerville#readme">
+            <p>A web font optimized for body text (typically 16px.) It is based on the American Type Founder’s [<i>sic</i>] Baskerville from 1941, but it has a taller x-height, wider counters and a little less contrast, that allow it to work well for reading on-screen.</p>
+            <footer>—<a target="_blank" href="https://github.com/impallari/Libre-Baskerville#readme">Libre Baskerville project notes</a></footer>
+          </blockquote>
+          <p>By Pablo Impallari and Rodrigo Fuenzalida.</p>
+          <p class="links">
+            <a target="_blank" href="https://fonts.google.com/specimen/Libre+Baskerville">Specimen</a>
+            <a target="_blank" href="https://github.com/impallari/Libre-Baskerville">Project</a>
+            <a target="_blank" href="fonts/OFL-libre-baskerville.txt">License</a>
+          </p>
+        </article>
+
+        <article>
+          <h4 data-font="Castoro">Castoro</h4>
+          <blockquote cite="https://github.com/TiroTypeworks/Castoro#readme">
+            <p>A synthesis of aspects of assorted Dutch types from the 16–18th Centuries.</p>
+            <footer>—<a target="_blank" href="https://github.com/TiroTypeworks/Castoro#readme">Tiro Typeworks’ project notes</a></footer>
+          </blockquote>
+          <p>By <a target="_blank" href="https://www.tiro.com/">Tiro Typeworks</a>: roman by John Hudson;
+            italic by Hudson and Paul Hanslow, assisted by Kaja Słojewska.</p>
+          <p class="links">
+            <a target="_blank" href="https://fonts.google.com/specimen/Castoro">Specimen</a>
+            <a target="_blank" href="https://github.com/TiroTypeworks/Castoro">Project</a>
+            <a target="_blank" href="fonts/OFL-castoro.txt">License</a>
+          </p>
+        </article>
+
+        <article>
+          <h4 data-font="Cormorant Garamond">Cormorant Garamond</h4>
+          <blockquote cite="https://github.com/CatharsisFonts/Cormorant#readme">
+            <p>A free display type family developed by Christian Thalmann</p>
+            <footer>—<a target="_blank" href="https://github.com/CatharsisFonts/Cormorant#readme">Cormorant project notes</a></footer>
+          </blockquote>
+          <p>By Christian Thalmann of Catharsis Fonts.</p>
+          <p class="links">
+            <a target="_blank" href="https://fonts.google.com/specimen/Cormorant+Garamond">Specimen</a>
+            <a target="_blank" href="https://github.com/CatharsisFonts/Cormorant">Project</a>
+            <a target="_blank" href="fonts/OFL-cormorant-garamond.txt">License</a>
+          </p>
+        </article>
+        </section>
+
+        <section>
+          <h3>Weather</h3>
+          <p>The eddies and shifts of wind for the animation are drawn from
+            <a target="_blank" href="https://en.wikipedia.org/wiki/Ken_Perlin">Ken Perlin’s</a>
+            <a target="_blank" href="https://mrl.cs.nyu.edu/~perlin/paper445.pdf">improved noise</a>, shaped into swirls
+            with Robert Bridson’s
+            <a target="_blank" href="https://www.cs.ubc.ca/~rbridson/docs/bridson-siggraph2007-curlnoise.pdf">curl
+            noise</a>. Written in plain JavaScript with Claude Code.</p>
+        </section>
+
+        <section>
+          <h3>Inspiration</h3>
+          <p>Concept inspired by Guillaume Apollinaire’s
+            <a target="_blank" href="https://www.moma.org/interactives/exhibitions/2012/inventingabstraction/?work=17">“Il pleut”</a>.</p>
+        </section>
+    </div>
+  </aside>
 
   <script type="module" src="src/main.js"></script>
 </body>

@@ -1,8 +1,10 @@
 // Settings panel generated from the schema; it reads and writes only through config.
 
 import { SCHEMA } from "./config.js";
+import { sheetButton } from "./sheets.js";
 
 export function createPanel(root, button, config) {
+  const body = root.querySelector(".box-body");
   const fields = new Map();
   const groups = new Map();
 
@@ -11,7 +13,7 @@ export function createPanel(root, button, config) {
     if (!groups.has(s.group)) {
       const set = document.createElement("fieldset");
       set.innerHTML = `<legend>${s.group}</legend>`;
-      root.append(set);
+      body.append(set);
       groups.set(s.group, set);
     }
     const row = document.createElement("label");
@@ -38,11 +40,8 @@ export function createPanel(root, button, config) {
   }
 
   const footer = document.createElement("footer");
-  // New tabs, so the snow and its settings stay as they are.
-  const link = (href, text) =>
-    Object.assign(document.createElement("a"), { href, textContent: text, target: "_blank" });
   footer.append(
-    link("help.html", "Help"), " | ", link("credits.html", "Credits"),
+    sheetButton("help", "Help"), " | ", sheetButton("credits", "Credits"),
     ` | © ${new Date().getFullYear()}`,
   );
   root.append(footer);
@@ -58,9 +57,12 @@ export function createPanel(root, button, config) {
 
   button.addEventListener("click", (e) => {
     if (e.detail) button.blur();   // after a mouse click, leave Space free to pause
-    root.hidden = !root.hidden;
-    button.setAttribute("aria-expanded", String(!root.hidden));
   });
+  // Help and Credits take the panel's size.
+  new ResizeObserver(() => {
+    if (!root.offsetHeight) return;
+    document.documentElement.style.setProperty("--box-height", `${root.offsetHeight}px`);
+  }).observe(root);
   config.subscribe(sync);
   sync(config.values, fields.keys());
 }
