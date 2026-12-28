@@ -28,11 +28,14 @@ export function registerFonts() {
   }
 }
 
+const face = (name, size) => `${FONTS[name].weight} ${size}px "${FONTS[name].family}"`;
+
+// What to draw with: the chosen face, else the default, else any serif.
 export const cssFont = (name, size) =>
-  `${FONTS[name].weight} ${size}px "${FONTS[name].family}"`;
+  `${face(name, size)}, "${FONTS[DEFAULT_FONT].family}", serif`;
 
 // Loads both subsets, since canvas would silently substitute for a face that isn't ready.
 export async function loadFont(name) {
-  const faces = await document.fonts.load(cssFont(name, 48), "aĀ");
+  const faces = await document.fonts.load(face(name, 48), "aĀ");
   if (!faces.length) throw new Error(`The ${name} font did not load.`);
 }

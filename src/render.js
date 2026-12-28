@@ -1,6 +1,6 @@
 // Draws the sky and the letters, far to near, with atmospheric perspective.
 
-import { THEMES } from "./config.js";
+import { resolveTheme, THEMES } from "./config.js";
 import { cssFont, DEFAULT_FONT } from "./fonts.js";
 
 const MIN_CONTRAST = 3;          // WCAG threshold for large text (24px and up)
@@ -42,6 +42,7 @@ export function createRenderer(canvas, config, view) {
   const atlas = new Map();       // glyph -> mip levels, largest first
   let dpr = 1, background, floor = 0.2, atlasSize = 0;
   let atlasKey = "";
+  let ink;                       // letter color of the sky being drawn
   let face = DEFAULT_FONT;       // the font being drawn; changes only once loaded
   let optical = 1;               // size boost for faces with a small x-height
 
@@ -51,7 +52,9 @@ export function createRenderer(canvas, config, view) {
   }
 
   function invalidate() {
-    const { theme, minSize, depth } = config.values;
+    const { minSize, depth } = config.values;
+    const theme = resolveTheme(config.values.theme);
+    ink = THEMES[theme].ink;
     floor = legibleAlpha(THEMES[theme]);
     // No face may look smaller than the default does at the same setting.
     optical = Math.max(1, xHeight(DEFAULT_FONT) / xHeight(face));
@@ -85,7 +88,7 @@ export function createRenderer(canvas, config, view) {
       c.width = c.height = box;
       const g = c.getContext("2d");
       g.font = cssFont(face, size);
-      g.fillStyle = THEMES[config.values.theme].ink;
+      g.fillStyle = ink;
       // Center the inked shape, so each letter turns about its own middle.
       const m = g.measureText(glyph);
       g.fillText(

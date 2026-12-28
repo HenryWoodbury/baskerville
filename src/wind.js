@@ -51,6 +51,9 @@ export function createWind(config) {
       const e = vortices[i];
       e.age += dt;
       e.x += mean * dt;
+      const span = bounds.halfW + e.radius * v.eddySize * 2;
+      if (e.x > span) e.x -= span * 2;
+      else if (e.x < -span) e.x += span * 2;
       e.y += 9 * v.fallSpeed * dt;
       if (e.age >= e.life) {
         if (vortices.length > wanted) vortices.splice(i, 1);

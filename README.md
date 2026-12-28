@@ -31,6 +31,9 @@ Letter mixes are weight maps in `MIXES`.
 `count` is how many letters the sky holds. `intensity` is how hard it snows: 1 fills the sky
 to `count`, lower is sparser, higher refills faster.
 
+The sky is `night`, `paper` or `system`. `system` shows night in dark mode and paper in light
+mode. The credits page follows the same choice.
+
 ## Legibility
 
 The farthest letters are never smaller than 24px. Their opacity never drops below what gives

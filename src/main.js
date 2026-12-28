@@ -1,10 +1,11 @@
-import { createConfig, CURRENTS, THEMES } from "./config.js";
+import { createConfig, CURRENTS } from "./config.js";
 import { DEFAULT_FONT, loadFont, registerFonts } from "./fonts.js";
 import { createWind, Z_SCALE } from "./wind.js";
 import { createFlurry } from "./flurry.js";
 import { createRenderer } from "./render.js";
 import { createPanel } from "./panel.js";
 import { noise3 } from "./noise.js";
+import { applyTheme, onSkyChange, saveChoice } from "./theme.js";
 
 const MAX_DT = 1 / 30;
 const PREWARM_SECONDS = 26;      // open mid-snowfall rather than on an empty sky
@@ -55,31 +56,32 @@ function advance(dt) {
   flurry.step(dt, sky);
 }
 
-// The panel takes its ink from the same theme the canvas draws with.
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.setProperty("--ink", THEMES[theme].ink);
-}
-
 function applySettings(values, changed) {
-  if (changed.has("theme")) applyTheme(values.theme);
+  if (changed.has("theme")) {
+    applyTheme(values.theme);
+    saveChoice(values.theme);
+  }
   if (changed.has("mix") || changed.has("capitals")) flurry.reletter();
   if (changed.has("depth")) flurry.redepth();
-  if (changed.has("font")) useFont().catch(showError);
+  if (changed.has("font")) useFont();
   if (["theme", "minSize", "depth"].some((k) => changed.has(k))) renderer.invalidate();
 }
 
 // Loads the chosen face, then draws with it unless the choice has moved on meanwhile.
 async function useFont() {
   const name = config.values.font;
-  await loadFont(name);
-  if (config.values.font === name) renderer.setFont(name);
+  const loaded = await loadFont(name).then(() => true, (error) => (console.warn(error), false));
+  if (config.values.font !== name) return;
+  renderer.setFont(name);        // a face that failed falls back, see cssFont
+  showNotice(loaded ? "" : `The ${name} font did not load, so a substitute is showing.`);
 }
 
 async function start() {
   applyTheme(config.values.theme); // first, so a startup error notice is readable
+  saveChoice(config.values.theme);
   registerFonts();
-  await loadFont(DEFAULT_FONT);    // also the size reference for the other faces
+  // The default is also the fallback and size reference; without it, serif stands in.
+  await loadFont(DEFAULT_FONT).catch(console.warn);
   renderer.resize();
   await useFont();
   config.subscribe(applySettings);
@@ -87,8 +89,12 @@ async function start() {
   for (let t = 0; t < PREWARM_SECONDS; t += MAX_DT) advance(MAX_DT);
 
   addEventListener("resize", renderer.resize);
+  onSkyChange(() => {
+    applyTheme(config.values.theme);
+    renderer.invalidate();
+  });
   addEventListener("keydown", (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches("select")) return;
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("select")) return;
     if (e.key === "h" || e.key === "H") document.body.classList.toggle("bare");
     // Space keeps its usual job on buttons and checkboxes.
     if (e.code === "Space" && !e.target.matches("button, [type=checkbox]")) {
@@ -121,11 +127,15 @@ async function start() {
   requestAnimationFrame(frame);
 }
 
+function showNotice(message) {
+  const notice = document.getElementById("notice");
+  notice.textContent = message;
+  notice.hidden = !message;
+}
+
 function showError(error) {
   console.error(error);
-  const notice = document.getElementById("notice");
-  notice.textContent = `Something went wrong with the snow. ${error.message}`;
-  notice.hidden = false;
+  showNotice(`Something went wrong with the snow. ${error.message}`);
 }
 
 start().catch(showError);

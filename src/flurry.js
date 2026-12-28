@@ -13,6 +13,7 @@ export function createFlurry(config, wind, view) {
   const letters = [];
   const air = { x: 0, y: 0, z: 0, swirl: 0 };
   let owed = 0;
+  let departures = 0;            // letters leaving a second, smoothed
   let range = config.values.depth;
   let glyphs = [], cumulative = [];
 
@@ -65,7 +66,9 @@ export function createFlurry(config, wind, view) {
     const fall = FALL * v.fallSpeed * p.heft * (1 - 0.35 * sinPitch * sinPitch);
     const follow = 1 - Math.exp(-dt / p.drag);
     p.vx += (air.x + sinYaw * 22 * v.tumble - p.vx) * follow;
-    p.vy += (air.y + fall - p.vy) * follow;
+    // Above the top edge the air can't lift, or updrafts would blow slow letters away.
+    const lift = p.y < -halfH(p.d) ? Math.max(air.y, 0) : air.y;
+    p.vy += (lift + fall - p.vy) * follow;
     p.vd += (air.z / Z_SCALE + sinPitch * 0.08 * v.tumble - p.vd) * follow;
 
     p.x += p.vx * dt;
@@ -107,7 +110,9 @@ export function createFlurry(config, wind, view) {
     }
 
     // At intensity 1, letters arrive as fast as they leave when the sky holds `count`.
-    const lifetime = view.height / (FALL * Math.max(fallSpeed, 0.2) * MEAN_SCALE);
+    // Wind can sweep letters out sooner than falling would, so measured departures count too.
+    const falling = view.height / (FALL * Math.max(fallSpeed, 0.2) * MEAN_SCALE);
+    const lifetime = departures > 0 ? Math.min(falling, Math.max(living / departures, 4)) : falling;
     const rate = (intensity * sky.intensity * count) / lifetime;
     owed = Math.min(owed + rate * dt, Math.max(2, rate * 0.25));
     while (owed >= 1) {
@@ -115,17 +120,20 @@ export function createFlurry(config, wind, view) {
       if (living < count) { letters.push(spawn()); living++; }
     }
 
+    let left = 0;
     for (let i = letters.length - 1; i >= 0; i--) {
       const p = letters[i];
       move(p, dt);
       if (p.dying) p.fade -= dt / 1.2;
-      const gone = p.fade <= 0 ||
-        p.y > halfH(p.d) + margin() || p.y < -halfH(p.d) - margin() * 4;
+      // Letters leave only by the bottom; one blown over the top falls back in.
+      const gone = p.fade <= 0 || p.y > halfH(p.d) + margin();
       if (gone) {
+        if (!p.dying) left++;
         letters[i] = letters[letters.length - 1];
         letters.pop();
       }
     }
+    departures += (left / dt - departures) * (1 - Math.exp(-dt / 10));
   }
 
   setMix();

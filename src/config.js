@@ -26,6 +26,11 @@ export const THEMES = {
   paper: { sky: ["#f6f2e8", "#eee8da", "#e2dac8"], ink: "#1d1914" },
 };
 
+// The "system" sky follows the device's light or dark setting, and stays night if unknown.
+export const darkScheme = () => globalThis.matchMedia?.("(prefers-color-scheme: dark)");
+export const resolveTheme = (name) =>
+  name !== "system" ? name : darkScheme()?.matches === false ? "paper" : "night";
+
 const range = (group, label, def, min, max, step) =>
   ({ group, label, type: "range", default: def, min, max, step });
 const choice = (group, label, def, options) =>
@@ -50,7 +55,7 @@ export const SCHEMA = {
   minSize:   range("Letters", "Smallest letter (px)", 24, 24, 48, 1),
   depth:     range("Letters", "Depth (nearest ÷ farthest)", 3.2, 1, 5, 0.1),
   farAlpha:  range("Letters", "Farthest opacity", 0.45, 0.2, 1, 0.01),
-  theme:     choice("Letters", "Sky", "night", Object.keys(THEMES)),
+  theme:     choice("Letters", "Sky", "night", [...Object.keys(THEMES), "system"]),
 };
 
 function coerce(key, value) {
@@ -75,14 +80,19 @@ const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 export function createConfig(overrides = {}) {
   const values = Object.fromEntries(Object.entries(SCHEMA).map(([k, s]) => [k, s.default]));
   const listeners = new Set();
+  const warned = new Set();      // one warning per setting until it gets a good value
 
   function set(patch) {
     const changed = new Set();
     for (const [key, raw] of Object.entries(patch)) {
       const value = Object.hasOwn(SCHEMA, key) ? coerce(key, raw) : undefined;
       if (value === undefined) {
-        console.warn(`baskerville: ignored setting ${key}=${JSON.stringify(raw)}`);
-      } else if (!same(value, values[key])) {
+        if (!warned.has(key)) console.warn(`baskerville: ignored setting ${key}=${raw}`);
+        warned.add(key);
+        continue;
+      }
+      warned.delete(key);
+      if (!same(value, values[key])) {
         values[key] = value;
         changed.add(key);
       }
