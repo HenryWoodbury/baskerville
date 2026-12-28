@@ -99,7 +99,7 @@ export function createFlurry(config, wind, view) {
     else if (p.x < -span) p.x += span * 2;
   }
 
-  function step(dt, sky) {
+  function step(dt) {
     const { count, intensity, fallSpeed } = config.values;
     let living = 0;
     for (const p of letters) if (!p.dying) living++;
@@ -114,7 +114,7 @@ export function createFlurry(config, wind, view) {
     // Wind can sweep letters out sooner than falling would, so measured departures count too.
     const falling = view.height / (FALL * Math.max(fallSpeed, 0.2) * MEAN_SCALE);
     const lifetime = departures > 0 ? Math.min(falling, Math.max(living / departures, 4)) : falling;
-    const rate = (intensity * sky.intensity * count) / lifetime;
+    const rate = (intensity * count) / lifetime;
     owed = Math.min(owed + rate * dt, Math.max(2, rate * 0.25));
     while (owed >= 1) {
       owed -= 1;

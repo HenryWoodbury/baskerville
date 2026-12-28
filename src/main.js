@@ -4,7 +4,6 @@ import { createWind, Z_SCALE } from "./wind.js";
 import { createFlurry } from "./flurry.js";
 import { createRenderer } from "./render.js";
 import { createPanel } from "./panel.js";
-import { noise3 } from "./noise.js";
 import { applyTheme, onSkyChange, saveChoice } from "./theme.js";
 
 const MAX_DT = 1 / 30;
@@ -22,18 +21,6 @@ let paused = false;
 let director = null;             // (seconds, settings) => patch, for algorithmic control
 let clock = 0;
 
-// Slow swells around the chosen settings, applied beside them so the controls stay yours.
-const calmSky = { intensity: 1, wind: 1, lean: 0 };
-function weather() {
-  if (!config.values.weather) return calmSky;
-  const swell = (seed, rate) => noise3(clock * rate, seed, 0.5) * 1.6;
-  return {
-    intensity: Math.max(0, 1 + swell(11, 0.04)),
-    wind: Math.max(0, 1 + 0.8 * swell(23, 0.06)),
-    lean: swell(37, 0.03),
-  };
-}
-
 // A failing director is dropped, so it can't freeze the snow.
 function direct() {
   if (!director) return;
@@ -49,11 +36,10 @@ function advance(dt) {
   if (!view.width || !view.height) return;
   clock += dt;
   direct();
-  const sky = weather();
   const depth = config.values.depth;
   const bounds = { halfW: view.width / 2, halfH: view.height / 2, depth: (depth - 1) * Z_SCALE };
-  wind.step(dt, bounds, sky);
-  flurry.step(dt, sky);
+  wind.step(dt, bounds);
+  flurry.step(dt);
 }
 
 function applySettings(values, changed) {
@@ -96,8 +82,8 @@ async function start() {
   addEventListener("keydown", (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("select")) return;
     if (e.key === "h" || e.key === "H") document.body.classList.toggle("bare");
-    // Space keeps its usual job on buttons and checkboxes.
-    if (e.code === "Space" && !e.target.matches("button, [type=checkbox]")) {
+    // Space keeps its usual job on buttons.
+    if (e.code === "Space" && !e.target.matches("button")) {
       e.preventDefault();
       paused = !paused;
     }

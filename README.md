@@ -26,12 +26,12 @@ baskerville.drive(null);
 ```
 
 Currents (`calm`, `breeze`, `eddies`, `gusts`, `squall`) are profiles in `CURRENTS`.
-Letter mixes are weight maps in `MIXES`.
+Letter mixes are weight maps in `MIXES`, set by URL or code rather than in the panel.
 
 `count` is how many letters the sky holds. `intensity` is how hard it snows: 1 fills the sky
 to `count`, lower is sparser, higher refills faster.
 
-Sky choices, which the credits page follows:
+Sky choices, which the help and credits pages follow:
 
 - `night` and `day`
 - `system`: night in dark mode, day in light mode

@@ -44,11 +44,10 @@ const range = (group, label, def, min, max, step) =>
 // `unlisted` values are accepted but left out of the menu.
 const choice = (group, label, def, options, unlisted = []) =>
   ({ group, label, type: "choice", default: def, options, unlisted });
-const toggle = (group, label, def) => ({ group, label, type: "toggle", default: def });
 
 export const SCHEMA = {
   count:     range("Snow", "Most letters aloft", 300, 0, 1200, 10),
-  intensity: range("Snow", "Snowfall intensity", 1, 0, 4, 0.1),
+  intensity: range("Snow", "Snowfall intensity", 1, 0, 5, 0.1),
   fallSpeed: range("Snow", "Fall speed", 1, 0.2, 3, 0.05),
   tumble:    range("Snow", "Tumble", 0.45, 0, 1, 0.05),
 
@@ -56,11 +55,11 @@ export const SCHEMA = {
   wind:      range("Wind", "Wind strength", 1, 0, 3, 0.05),
   direction: range("Wind", "Wind leaning (left to right)", 0.35, -1, 1, 0.05),
   eddySize:  range("Wind", "Eddy size", 1, 0.4, 2.5, 0.05),
-  weather:   toggle("Wind", "Changing weather", false),
 
   font:      choice("Letters", "Font", DEFAULT_FONT, Object.keys(FONTS)),
-  mix:       choice("Letters", "Letter mix", "english", Object.keys(MIXES)),
-  capitals:  range("Letters", "Share of capitals", 0.12, 0, 1, 0.01),
+  // `panel: false` settings are set by URL or code.
+  mix:       { ...choice("Letters", "Letter mix", "english", Object.keys(MIXES)), panel: false },
+  capitals:  { ...range("Letters", "Share of capitals", 0.12, 0, 1, 0.01), panel: false },
   minSize:   range("Letters", "Smallest letter (px)", 24, 24, 48, 1),
   depth:     range("Letters", "Depth (nearest ÷ farthest)", 3.2, 1, 5, 0.1),
   farAlpha:  range("Letters", "Farthest opacity", 0.45, 0.2, 1, 0.01),
@@ -76,7 +75,6 @@ function coerce(key, value) {
     const n = value === "" || value === null ? NaN : Number(value);
     return Number.isFinite(n) ? Math.min(s.max, Math.max(s.min, n)) : undefined;
   }
-  if (s.type === "toggle") return value === true || value === "true" || value === "1";
   if (key === "mix" && value && typeof value === "object") {
     const weights = Object.entries(value)
       .map(([glyph, weight]) => [glyph, Number(weight)])

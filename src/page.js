@@ -1,4 +1,4 @@
-// Dresses the credits page: the chosen sky, and each name set in its own face.
+// Dresses the text pages: the chosen sky, and each name set in its own face.
 
 import { accepts, SCHEMA } from "./config.js";
 import { cssFont, registerFonts } from "./fonts.js";

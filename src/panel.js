@@ -7,6 +7,7 @@ export function createPanel(root, button, config) {
   const groups = new Map();
 
   for (const [key, s] of Object.entries(SCHEMA)) {
+    if (s.panel === false) continue;
     if (!groups.has(s.group)) {
       const set = document.createElement("fieldset");
       set.innerHTML = `<legend>${s.group}</legend>`;
@@ -24,37 +25,34 @@ export function createPanel(root, button, config) {
       for (const o of s.options) input.add(new Option(o, o));
     } else {
       input = document.createElement("input");
-      input.type = s.type === "toggle" ? "checkbox" : "range";
-      if (s.type === "range") {
-        Object.assign(input, { min: s.min, max: s.max, step: s.step });
-        output = document.createElement("output");
-      }
+      input.type = "range";
+      Object.assign(input, { min: s.min, max: s.max, step: s.step });
+      output = document.createElement("output");
     }
     input.addEventListener(s.type === "range" ? "input" : "change", () => {
-      config.set({ [key]: s.type === "toggle" ? input.checked : input.value });
+      config.set({ [key]: input.value });
     });
     row.append(name, ...(output ? [output, input] : [input]));
     groups.get(s.group).append(row);
-    fields.set(key, { input, output, type: s.type });
+    fields.set(key, { input, output });
   }
 
-  const hint = document.createElement("p");
-  hint.className = "hint";
-  hint.textContent = "H toggles controls. Space toggles pause and restart.";
-  const credits = document.createElement("a");
-  credits.href = "credits.html";
-  credits.target = "_blank";       // the snow and its settings stay as they are
-  credits.textContent = "Credits";
-  root.append(hint, credits);
+  const footer = document.createElement("footer");
+  // New tabs, so the snow and its settings stay as they are.
+  const link = (href, text) =>
+    Object.assign(document.createElement("a"), { href, textContent: text, target: "_blank" });
+  footer.append(
+    link("help.html", "Help"), " | ", link("credits.html", "Credits"),
+    ` | © ${new Date().getFullYear()}`,
+  );
+  root.append(footer);
 
   function sync(values, changed) {
     for (const key of changed) {
-      const { input, output, type } = fields.get(key);
-      const value = values[key];
-      if (type === "toggle") input.checked = value;
-      else if (typeof value !== "object") input.value = value;
-      else input.selectedIndex = -1;                 // custom letter mix
-      if (output) output.value = value;
+      if (!fields.has(key)) continue;
+      const { input, output } = fields.get(key);
+      input.value = values[key];
+      if (output) output.value = values[key];
     }
   }
 

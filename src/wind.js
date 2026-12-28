@@ -14,7 +14,7 @@ export function createWind(config) {
   let time = 0;
   let carried = 0;         // distance the turbulence has been blown downwind
   let mean = 0;
-  let force = 0;           // wind strength after weather
+  let force = 0;           // current wind strength
   // Profile eases toward the chosen current so switching never jolts the sky.
   const profile = { ...CURRENTS[config.values.current] };
 
@@ -33,7 +33,7 @@ export function createWind(config) {
     };
   }
 
-  function step(dt, bounds, sky) {
+  function step(dt, bounds) {
     const v = config.values;
     const target = CURRENTS[v.current];
     const ease = 1 - Math.exp(-dt / 2);
@@ -41,8 +41,8 @@ export function createWind(config) {
 
     time += dt;
     const gust = noise3(time * 0.16, 7.3, 1.1) * 1.6 + noise3(time * 0.55, 3.7, 9.2) * 0.5;
-    force = v.wind * sky.wind;
-    mean = DRIFT * force * ((v.direction + sky.lean) * profile.drift + gust * profile.gust);
+    force = v.wind;
+    mean = DRIFT * force * (v.direction * profile.drift + gust * profile.gust);
     carried += mean * dt;
 
     const wanted = target.vortices;
