@@ -10,7 +10,7 @@ python3 -m http.server 8137
 
 Open <http://localhost:8137>. `H` toggles controls. `Space` toggles pause and restart.
 
-“Keep open”, at the bottom of the Mood panel, locks it open; closing the panel unlocks it.
+“Keep open”, under Appearance in the Mood panel, locks it open; closing the panel unlocks it.
 
 Swiping the snow with a finger or mouse changes the weather:
 
@@ -23,6 +23,13 @@ Swiping the snow with a finger or mouse changes the weather:
 ```sh
 node --test test/*.test.js
 ```
+
+## Accumulation
+
+With “Accumulation” checked, a letter that reaches the bottom settles where it lands, on a mound
+at its depth: near, middle or far. Near mounds build quickly and stay low; far ones build
+slowly and stand higher behind them. A mound packs down as it fills, then melts from below,
+faster once it is past half its height limit.
 
 ## Settings
 
@@ -49,7 +56,7 @@ Sky choices:
 
 - `night` and `day`
 - `system`: night in dark mode, day in light mode
-- `dynamic`: day, twilight or night by the height of the sun, with location estimated from the
+- `clock`: day, twilight or night by the height of the sun, with location estimated from the
   time zone. `?theme=twilight` previews twilight.
 
 ## Legibility

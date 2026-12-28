@@ -3,6 +3,7 @@ import { DEFAULT_FONT, loadFont, registerFonts } from "./fonts.js";
 import { createWind, Z_SCALE } from "./wind.js";
 import { createFlurry } from "./flurry.js";
 import { createRenderer } from "./render.js";
+import { createBank } from "./bank.js";
 import { createPanel } from "./panel.js";
 import { applyTheme, onSkyChange } from "./theme.js";
 import { setupSheets, toggleControls } from "./sheets.js";
@@ -15,7 +16,8 @@ const canvas = document.getElementById("sky");
 const config = createConfig(Object.fromEntries(new URLSearchParams(location.search)));
 const view = { width: 0, height: 0 };
 const wind = createWind(config);
-const flurry = createFlurry(config, wind, view);
+const bank = createBank(config, view);
+const flurry = createFlurry(config, wind, view, bank);
 const renderer = createRenderer(canvas, config, view);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -42,6 +44,7 @@ function advance(dt) {
   const bounds = { halfW: view.width / 2, halfH: view.height / 2, depth: (depth - 1) * Z_SCALE };
   wind.step(dt, bounds);
   flurry.step(dt);
+  bank.step(dt);
 }
 
 function applySettings(values, changed) {
@@ -49,7 +52,10 @@ function applySettings(values, changed) {
     applyTheme(values.theme);
   }
   if (changed.has("mix") || changed.has("capitals")) flurry.reletter();
-  if (changed.has("depth")) flurry.redepth();
+  if (changed.has("depth")) {
+    flurry.redepth();
+    bank.redepth();
+  }
   if (changed.has("font")) useFont();
   if (["theme", "minSize", "depth"].some((k) => changed.has(k))) renderer.invalidate();
 }
@@ -84,8 +90,8 @@ async function start() {
   addEventListener("keydown", (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("select")) return;
     if (e.key === "h" || e.key === "H") toggleControls();
-    // Space is left alone while focus is on a button, the lock, or inside Help or Credits.
-    if (e.code === "Space" && !e.target.closest?.("button, .lock, .sheet")) {
+    // Space is left alone while focus is on a button, a checkbox, or inside Help or Credits.
+    if (e.code === "Space" && !e.target.closest?.("button, .check, .sheet")) {
       e.preventDefault();
       paused = !paused;
     }
@@ -97,7 +103,9 @@ async function start() {
     subscribe: config.subscribe,
     drive: (fn) => { director = fn; },
     currents: CURRENTS,
-    stats: () => ({ letters: flurry.letters.length, frameMs: +frameMs.toFixed(2) }),
+    stats: () => ({
+      letters: flurry.letters.length, resting: bank.count(), frameMs: +frameMs.toFixed(2),
+    }),
   };
 
   let last = performance.now();
@@ -108,7 +116,7 @@ async function start() {
     last = now;
     const began = performance.now();
     if (!paused) advance(reducedMotion.matches ? dt * 0.4 : dt);
-    renderer.draw(flurry.letters);
+    renderer.draw(flurry.letters, bank.place());
     frameMs += (performance.now() - began - frameMs) * 0.05;
     requestAnimationFrame(frame);
   }

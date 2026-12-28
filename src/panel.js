@@ -16,6 +16,13 @@ export function createPanel(root, button, config) {
       body.append(set);
       groups.set(s.group, set);
     }
+    if (s.type === "toggle") {
+      const [label, box] = checkRow(s.label);
+      box.addEventListener("change", () => config.set({ [key]: box.checked }));
+      groups.get(s.group).append(label);
+      fields.set(key, { input: box });
+      continue;
+    }
     const row = document.createElement("label");
     row.className = "row";
     const name = document.createElement("span");
@@ -39,14 +46,15 @@ export function createPanel(root, button, config) {
     fields.set(key, { input, output });
   }
 
-  keepOpen(root, body);
+  keepOpen(root, groups.get("Appearance"));
   root.append(boxFooter());
 
   function sync(values, changed) {
     for (const key of changed) {
       if (!fields.has(key)) continue;
       const { input, output } = fields.get(key);
-      input.value = values[key];
+      if (input.type === "checkbox") input.checked = values[key];
+      else input.value = values[key];
       if (output) output.value = values[key];
     }
   }
@@ -61,13 +69,23 @@ export function createPanel(root, button, config) {
   sync(config.values, fields.keys());
 }
 
-// A locked panel is a manual popover, which clicks elsewhere and Esc leave open.
-function keepOpen(root, body) {
+// A labeled checkbox.
+function checkRow(text) {
   const label = document.createElement("label");
-  label.className = "lock";
+  label.className = "check";
   const box = Object.assign(document.createElement("input"), { type: "checkbox" });
-  label.append(box, "Keep open");
-  body.append(label);
+  label.append(box, text);
+  label.addEventListener("click", (e) => {
+    if (e.detail) box.blur();    // after a mouse click, leave Space free to pause
+  });
+  return [label, box];
+}
+
+// A locked panel is a manual popover, which clicks elsewhere and Esc leave open.
+function keepOpen(root, group) {
+  const body = group.parentElement;          // the part of the panel that scrolls
+  const [label, box] = checkRow("Keep open");
+  group.append(label);
 
   const lock = (on) => {
     box.checked = on;
@@ -80,9 +98,6 @@ function keepOpen(root, body) {
     root.showPopover();
     body.scrollTop = scrolled;
     if (focused) box.focus();
-  });
-  label.addEventListener("click", (e) => {
-    if (e.detail) box.blur();    // after a mouse click, leave Space free to pause
   });
   // Closing the panel unlocks it; H only hides it for a while.
   root.addEventListener("toggle", () => {

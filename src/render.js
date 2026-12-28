@@ -105,43 +105,51 @@ export function createRenderer(canvas, config, view) {
     return mips;
   }
 
-  function draw(letters) {
+  function drawLetter(p) {
     const { minSize, depth, farAlpha } = config.values;
+    const scale = depth / p.d;                       // 1 at the far plane
+    const size = minSize * scale * dpr * optical;
+    const x = (view.width / 2 + p.x * scale) * dpr;
+    const y = (view.height / 2 + p.y * scale) * dpr;
+    const nearness = depth > 1 ? (depth - p.d) / (depth - 1) : 1;
+
+    // Orientation: roll in the page, then pitch and yaw, projected flat.
+    const c = Math.cos(p.roll), s = Math.sin(p.roll);
+    const cp = faced(Math.cos(p.pitch)), cy = faced(Math.cos(p.yaw));
+    const sp = Math.sign(Math.sin(p.pitch)) * Math.sqrt(1 - cp * cp);
+    const sy = Math.sign(Math.sin(p.yaw)) * Math.sqrt(1 - cy * cy);
+
+    const shade = Math.floor(p.tone * inks.length);
+    const far = Math.max(farAlpha, floors[shade]);
+    const mips = sprite(p.glyph, shade);
+    let level = 0;
+    while (level < MIPS - 1 && size < mips[level + 1].size) level++;
+    const { image } = mips[level];
+    const k = size / mips[level].size;
+
+    ctx.globalAlpha = (far + (1 - far) * Math.pow(nearness, 0.8)) * p.fade;
+    ctx.setTransform(
+      (c * cy + s * sp * sy) * k, s * cp * k,
+      (-s * cy + c * sp * sy) * k, c * cp * k,
+      x, y,
+    );
+    ctx.drawImage(image, -image.width / 2, -image.height / 2);
+  }
+
+  // Far to near, with each mound drawn among the falling letters at its own distance.
+  function draw(falling, mounds) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, view.width, view.height);
 
-    letters.sort((a, b) => b.d - a.d);
-    for (const p of letters) {
-      const scale = depth / p.d;                       // 1 at the far plane
-      const size = minSize * scale * dpr * optical;
-      const x = (view.width / 2 + p.x * scale) * dpr;
-      const y = (view.height / 2 + p.y * scale) * dpr;
-      const nearness = depth > 1 ? (depth - p.d) / (depth - 1) : 1;
-
-      // Orientation: roll in the page, then pitch and yaw, projected flat.
-      const c = Math.cos(p.roll), s = Math.sin(p.roll);
-      const cp = faced(Math.cos(p.pitch)), cy = faced(Math.cos(p.yaw));
-      const sp = Math.sign(Math.sin(p.pitch)) * Math.sqrt(1 - cp * cp);
-      const sy = Math.sign(Math.sin(p.yaw)) * Math.sqrt(1 - cy * cy);
-
-      const shade = Math.floor(p.tone * inks.length);
-      const far = Math.max(farAlpha, floors[shade]);
-      const mips = sprite(p.glyph, shade);
-      let level = 0;
-      while (level < MIPS - 1 && size < mips[level + 1].size) level++;
-      const { image } = mips[level];
-      const k = size / mips[level].size;
-
-      ctx.globalAlpha = (far + (1 - far) * Math.pow(nearness, 0.8)) * p.fade;
-      ctx.setTransform(
-        (c * cy + s * sp * sy) * k, s * cp * k,
-        (-s * cy + c * sp * sy) * k, c * cp * k,
-        x, y,
-      );
-      ctx.drawImage(image, -image.width / 2, -image.height / 2);
+    falling.sort((a, b) => b.d - a.d);
+    let next = 0;
+    for (const mound of mounds) {
+      while (next < falling.length && falling[next].d >= mound.behind) drawLetter(falling[next++]);
+      mound.letters.forEach(drawLetter);
     }
+    while (next < falling.length) drawLetter(falling[next++]);
   }
 
   function setFont(name) {

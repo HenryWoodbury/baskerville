@@ -32,28 +32,29 @@ export const THEMES = {
   },
 };
 
-// "system" follows the device's light or dark setting; "dynamic" follows the sun.
+// "system" follows the device's light or dark setting; "clock" follows the sun.
 export const darkScheme = () => globalThis.matchMedia?.("(prefers-color-scheme: dark)");
 export function resolveTheme(name) {
   if (name === "system") return darkScheme()?.matches === false ? "day" : "night";
-  return name === "dynamic" ? skyByTime() : name;
+  return name === "clock" ? skyByTime() : name;
 }
 
 const range = (group, label, def, min, max, step) =>
   ({ group, label, type: "range", default: def, min, max, step });
+const toggle = (group, label, def) => ({ group, label, type: "toggle", default: def });
 // `unlisted` values are accepted but left out of the menu.
 const choice = (group, label, def, options, unlisted = []) =>
   ({ group, label, type: "choice", default: def, options, unlisted });
 
 export const SCHEMA = {
-  count:     range("Snow", "Most letters aloft", 300, 0, 1200, 10),
-  intensity: range("Snow", "Snowfall intensity", 1, 0, 5, 0.1),
+  count:     range("Snow", "Max. letters aloft", 300, 0, 1200, 10),
+  intensity: range("Snow", "Density", 1, 0, 5, 0.1),
   fallSpeed: range("Snow", "Fall speed", 1, 0.2, 3, 0.05),
   tumble:    range("Snow", "Tumble", 0.45, 0, 1, 0.05),
 
   current:   choice("Wind", "Current", "eddies", Object.keys(CURRENTS)),
   wind:      range("Wind", "Wind strength", 1, 0, 3, 0.05),
-  direction: range("Wind", "Wind leaning (left to right)", 0.35, -1, 1, 0.05),
+  direction: range("Wind", "Wind direction", 0.35, -1, 1, 0.05),
   eddySize:  range("Wind", "Eddy size", 1, 0.4, 2.5, 0.05),
 
   font:      choice("Letters", "Font", DEFAULT_FONT, Object.keys(FONTS)),
@@ -63,7 +64,8 @@ export const SCHEMA = {
   minSize:   range("Letters", "Smallest letter (px)", 24, 24, 48, 1),
   depth:     range("Letters", "Depth (nearest ÷ farthest)", 3.2, 1, 5, 0.1),
   farAlpha:  range("Letters", "Farthest opacity", 0.45, 0.2, 1, 0.01),
-  theme:     choice("Letters", "Sky", "night", ["night", "day", "dynamic", "system"], ["twilight"]),
+  theme:     choice("Appearance", "Sky", "night", ["night", "day", "clock", "system"], ["twilight"]),
+  accumulation: toggle("Appearance", "Accumulation", false),
 };
 
 export const accepts = (key, value) =>
@@ -74,6 +76,10 @@ function coerce(key, value) {
   if (s.type === "range") {
     const n = value === "" || value === null ? NaN : Number(value);
     return Number.isFinite(n) ? Math.min(s.max, Math.max(s.min, n)) : undefined;
+  }
+  if (s.type === "toggle") {
+    const word = String(value);                  // URL values arrive as strings
+    return word === "true" || word === "false" ? word === "true" : undefined;
   }
   if (key === "mix" && value && typeof value === "object") {
     const weights = Object.entries(value)

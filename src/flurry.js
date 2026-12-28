@@ -9,7 +9,7 @@ const FALL = 36;                 // still-air fall speed, world units a second
 const TAU = Math.PI * 2;
 const MEAN_SCALE = 1.6;          // typical on-screen magnification across depths
 
-export function createFlurry(config, wind, view) {
+export function createFlurry(config, wind, view, bank) {
   const letters = [];
   const air = { x: 0, y: 0, z: 0, swirl: 0 };
   let owed = 0;
@@ -124,11 +124,14 @@ export function createFlurry(config, wind, view) {
     let left = 0;
     for (let i = letters.length - 1; i >= 0; i--) {
       const p = letters[i];
+      const from = p.y;
       move(p, dt);
       if (p.dying) p.fade -= dt / 1.2;
       // Letters leave only by the bottom; one blown over the top falls back in.
       const gone = p.fade <= 0 || p.y > halfH(p.d) + margin();
-      if (gone) {
+      // A letter that settles leaves the sky for the bank.
+      const settled = !gone && !p.dying && bank?.catch(p, from);
+      if (gone || settled) {
         if (!p.dying) left++;
         letters[i] = letters[letters.length - 1];
         letters.pop();
