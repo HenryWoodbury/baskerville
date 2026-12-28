@@ -84,8 +84,8 @@ async function start() {
   addEventListener("keydown", (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("select")) return;
     if (e.key === "h" || e.key === "H") toggleControls();
-    // Space is left alone while focus is on a button or inside Help or Credits.
-    if (e.code === "Space" && !e.target.closest?.("button, .sheet")) {
+    // Space is left alone while focus is on a button, the lock, or inside Help or Credits.
+    if (e.code === "Space" && !e.target.closest?.("button, .lock, .sheet")) {
       e.preventDefault();
       paused = !paused;
     }

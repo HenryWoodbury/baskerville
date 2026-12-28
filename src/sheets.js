@@ -20,10 +20,20 @@ export function toggleControls() {
     return;
   }
   for (const id of putAway) {
-    // Help and Credits reopen from their buttons, which keeps them nested in the panel.
     if (id === "panel") document.getElementById(id).showPopover();
-    else document.querySelector(`#panel [popovertarget="${id}"]`).click();
+    else openSheet(id);
   }
+}
+
+// Opening from the panel's own button keeps a box nested in the panel.
+const openSheet = (id) => document.querySelector(`#panel [popovertarget="${id}"]`).click();
+
+// After a mouse click the button lets go of focus, leaving Space free to pause.
+export function blurAfterMouse(button) {
+  button.addEventListener("click", (e) => {
+    if (e.detail) button.blur();
+  });
+  return button;
 }
 
 // The footer of the panel and of each box. `current` names the box it sits in, if any.
@@ -36,31 +46,27 @@ export function boxFooter(current) {
     here.setAttribute("aria-current", "page");
     return here;
   };
-  footer.append(
-    entry("help", "Help"), " | ", entry("credits", "Credits"), ` | © ${new Date().getFullYear()} Henry Woodbury`,
-  );
+  const copyright = `© ${new Date().getFullYear()} Henry Woodbury`;
+  footer.append(entry("help", "Help"), " | ", entry("credits", "Credits"), ` | ${copyright}`);
   return footer;
 }
 
-const newButton = (text) =>
-  Object.assign(document.createElement("button"), { type: "button", textContent: text });
+const newButton = (text) => blurAfterMouse(
+  Object.assign(document.createElement("button"), { type: "button", textContent: text }),
+);
 
 function openButton(id, text) {
   const button = newButton(text);
   button.setAttribute("popovertarget", id);
-  button.addEventListener("click", (e) => {
-    if (e.detail) button.blur();   // after a mouse click, leave Space free to pause
-  });
   return button;
 }
 
-// Trades one box for the other, opening it from the panel's button so it stays nested there.
+// Trades one box for the other.
 function swapButton(from, to, text) {
   const button = newButton(text);
   button.addEventListener("click", (e) => {
-    if (e.detail) button.blur();
     document.getElementById(from).hidePopover();
-    document.querySelector(`#panel [popovertarget="${to}"]`).click();
+    openSheet(to);
     if (!e.detail) document.querySelector(`#${to} .close`).focus();   // keyboard users follow
   });
   return button;

@@ -1,7 +1,7 @@
 // Settings panel generated from the schema; it reads and writes only through config.
 
 import { SCHEMA } from "./config.js";
-import { boxFooter } from "./sheets.js";
+import { blurAfterMouse, boxFooter } from "./sheets.js";
 
 export function createPanel(root, button, config) {
   const body = root.querySelector(".box-body");
@@ -39,6 +39,7 @@ export function createPanel(root, button, config) {
     fields.set(key, { input, output });
   }
 
+  keepOpen(root, body);
   root.append(boxFooter());
 
   function sync(values, changed) {
@@ -50,9 +51,7 @@ export function createPanel(root, button, config) {
     }
   }
 
-  button.addEventListener("click", (e) => {
-    if (e.detail) button.blur();   // after a mouse click, leave Space free to pause
-  });
+  blurAfterMouse(button);
   // Help and Credits take the panel's size.
   new ResizeObserver(() => {
     if (!root.offsetHeight) return;
@@ -60,4 +59,35 @@ export function createPanel(root, button, config) {
   }).observe(root);
   config.subscribe(sync);
   sync(config.values, fields.keys());
+}
+
+// A locked panel is a manual popover, which clicks elsewhere and Esc leave open.
+function keepOpen(root, body) {
+  const label = document.createElement("label");
+  label.className = "lock";
+  const box = Object.assign(document.createElement("input"), { type: "checkbox" });
+  label.append(box, "Keep open");
+  body.append(label);
+
+  const lock = (on) => {
+    box.checked = on;
+    root.popover = on ? "manual" : "auto";   // changing this closes the panel
+  };
+  lock(false);                               // a reload can restore a stale tick
+  box.addEventListener("change", () => {
+    const scrolled = body.scrollTop, focused = document.activeElement === box;
+    lock(box.checked);
+    root.showPopover();
+    body.scrollTop = scrolled;
+    if (focused) box.focus();
+  });
+  label.addEventListener("click", (e) => {
+    if (e.detail) box.blur();    // after a mouse click, leave Space free to pause
+  });
+  // Closing the panel unlocks it; H only hides it for a while.
+  root.addEventListener("toggle", () => {
+    if (box.checked && !root.matches(":popover-open") && !document.body.classList.contains("bare")) {
+      lock(false);
+    }
+  });
 }

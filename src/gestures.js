@@ -10,10 +10,12 @@ const CIRCLE_TURN = 1.25 * Math.PI; // turning before a drag is a circle
 const ROUNDNESS = 0.4;           // least ratio of a circle's short side to its long side
 const REVERSAL = 0.75 * Math.PI; // a sharper turn than this is doubling back, not curving
 const HOLD_MS = 500;             // a sideways drag held still this long calms the wind
-const EDDY_PER_TURN = 0.8;
+const EDDY_PER_TURN = 1;         // eddy size for each turn after a circle is recognized
+const WIND_PER_WIDTH = 5;        // strength for a swipe as long as the surface is wide
+const FALL_PER_HEIGHT = 4;       // fall speed for a drag as long as the surface is tall
 
 // Watches one drag's path and names it: null until clear, then "x", "y" or "circle".
-export function createStroke(x0, y0) {
+function createStroke(x0, y0) {
   let x = x0, y = y0, path = 0, turn = 0, heading = null, kind = null;
   let left = x0, right = x0, top = y0, bottom = y0;
 
@@ -39,7 +41,7 @@ export function createStroke(x0, y0) {
         else if (down >= AXIS * across) kind = "y";
       }
     }
-    return { kind, dx, dy, angle };
+    return { kind, dy, angle };
   };
 }
 
@@ -57,28 +59,42 @@ export function attachGestures(surface, config) {
     ));
   }
 
+  // Sideways measures from where the drag began.
+  function swipe(across) {
+    change({
+      direction: Math.sign(across),
+      wind: (Math.abs(across) / surface.clientWidth) * WIND_PER_WIDTH,
+    });
+    drag.hold = setTimeout(() => change({ wind: 0 }), HOLD_MS);
+  }
+
+  // Up-down and circles count movement after the drag is recognized.
+  function slide(dy) {
+    change({ fallSpeed: drag.values.fallSpeed + (dy / surface.clientHeight) * FALL_PER_HEIGHT });
+  }
+
+  function circle(angle) {
+    drag.turned += angle;
+    const turns = Math.abs(drag.turned) / (2 * Math.PI);
+    change({ eddySize: SCHEMA.eddySize.min + turns * EDDY_PER_TURN });
+  }
+
+  function recognize(kind) {
+    if (drag.kind) change(drag.before);        // a line that turned out to be a circle
+    Object.assign(drag, { kind, before: { ...drag.values }, turned: 0 });
+  }
+
   function move(e) {
     if (e.pointerId !== drag?.id) return;
     const step = drag.sample(e.clientX, e.clientY);
     if (!step) return;
     clearTimeout(drag.hold);
-    const { kind, dx, dy, angle } = step;
-    // The first sample of a kind only locks it in; what follows is applied.
-    if (kind !== drag.kind) {
-      if (drag.kind) change(drag.before);      // a line that turned out to be a circle
-      drag.kind = kind;
-      drag.before = { ...drag.values };
-    } else if (kind === "x") {
-      const direction = drag.values.direction + (dx / surface.clientWidth) * (2 / 0.6);
-      // Dragging with the lean strengthens the wind; dragging against it slackens it.
-      const lean = Math.sign(direction) || Math.sign(dx);
-      change({ direction, wind: drag.values.wind + (dx * lean / surface.clientWidth) * 3 });
-    } else if (kind === "y") {
-      change({ fallSpeed: drag.values.fallSpeed + (dy / surface.clientHeight) * 4 });
-    } else if (kind === "circle") {
-      change({ eddySize: drag.values.eddySize + (angle / (2 * Math.PI)) * EDDY_PER_TURN });
-    }
-    if (kind === "x") drag.hold = setTimeout(() => change({ wind: 0 }), HOLD_MS);
+    const { kind, dy, angle } = step;
+    const fresh = kind !== drag.kind;
+    if (fresh) recognize(kind);
+    if (kind === "x") swipe(e.clientX - drag.x0);
+    else if (kind === "y" && !fresh) slide(dy);
+    else if (kind === "circle" && !fresh) circle(angle);
   }
 
   function end(e) {
@@ -93,6 +109,7 @@ export function attachGestures(surface, config) {
     const { direction, wind, fallSpeed, eddySize } = config.values;
     drag = {
       id: e.pointerId,
+      x0: e.clientX,
       sample: createStroke(e.clientX, e.clientY),
       kind: null,
       values: { direction, wind, fallSpeed, eddySize },

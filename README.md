@@ -10,11 +10,19 @@ python3 -m http.server 8137
 
 Open <http://localhost:8137>. `H` toggles controls. `Space` toggles pause and restart.
 
-Dragging the snow with a mouse or finger changes the weather:
+“Keep open”, at the bottom of the Mood panel, locks it open; closing the panel unlocks it.
 
-- left or right: wind leaning and strength; holding still mid-drag calms the wind
+Swiping the snow with a finger or mouse changes the weather:
+
+- left or right: wind leaning to that side, stronger the longer the swipe; holding still mid-swipe calms it
 - down or up: faster or slower fall
-- circles: larger (clockwise) or smaller (counterclockwise) eddies
+- circles, either way: eddy size, larger the longer the circling goes on
+
+## Tests
+
+```sh
+node --test test/*.test.js
+```
 
 ## Settings
 
@@ -55,4 +63,6 @@ Baskerville (Google's "Baskervville", the default), Libre Baskerville, Castoro a
 Garamond, all from Google Fonts under the SIL Open Font License, self-hosted in `fonts/` beside
 their licenses. The makers are credited in the Credits box in `index.html`.
 Faces with a smaller x-height than the default are scaled up to match it.
+Bold text in the interface uses the Latin subset of Baskervville Bold.
+
 To add a face, put its two subset files in `fonts/` and add a line to `FONTS` in `src/fonts.js`.

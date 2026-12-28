@@ -16,16 +16,19 @@ const SUBSETS = {
     "U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113",
 };
 
+function register(family, file, weight, subset) {
+  const url = new URL(`../fonts/${file}-${subset}.woff2`, import.meta.url);
+  const unicodeRange = SUBSETS[subset];
+  document.fonts.add(new FontFace(family, `url("${url}")`, { weight: String(weight), unicodeRange }));
+}
+
 // Called once at startup; importing this module stays safe outside a browser.
 export function registerFonts() {
   for (const { family, file, weight } of Object.values(FONTS)) {
-    for (const [subset, unicodeRange] of Object.entries(SUBSETS)) {
-      const url = new URL(`../fonts/${file}-${subset}.woff2`, import.meta.url);
-      document.fonts.add(
-        new FontFace(family, `url("${url}")`, { weight: String(weight), unicodeRange }),
-      );
-    }
+    for (const subset in SUBSETS) register(family, file, weight, subset);
   }
+  // Bold text in the boxes.
+  register(FONTS[DEFAULT_FONT].family, "baskervville-bold", 700, "latin");
 }
 
 const face = (name, size) => `${FONTS[name].weight} ${size}px "${FONTS[name].family}"`;
