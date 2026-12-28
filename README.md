@@ -40,6 +40,6 @@ The farthest letters are never smaller than 24px. Their opacity never drops belo
 
 Baskerville (Google's "Baskervville", the default), Libre Baskerville, Castoro and Cormorant
 Garamond, all from Google Fonts under the SIL Open Font License, self-hosted in `fonts/` beside
-their licences. The makers are credited in `credits.html`.
+their licenses. The makers are credited in `credits.html`.
 Faces with a smaller x-height than the default are scaled up to match it.
 To add a face, put its two subset files in `fonts/` and add a line to `FONTS` in `src/fonts.js`.

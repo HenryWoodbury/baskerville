@@ -86,7 +86,7 @@ export function createRenderer(canvas, config, view) {
       const g = c.getContext("2d");
       g.font = cssFont(face, size);
       g.fillStyle = THEMES[config.values.theme].ink;
-      // Centre the inked shape, so each letter turns about its own middle.
+      // Center the inked shape, so each letter turns about its own middle.
       const m = g.measureText(glyph);
       g.fillText(
         glyph,

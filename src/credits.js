@@ -10,5 +10,5 @@ document.documentElement.style.setProperty("--ink", ink);
 document.body.style.background = `linear-gradient(${sky.join(", ")}) fixed`;
 
 for (const heading of document.querySelectorAll("[data-font]")) {
-  heading.style.font = cssFont(heading.dataset.font, 30);
+  heading.style.font = cssFont(heading.dataset.font, 24);
 }
