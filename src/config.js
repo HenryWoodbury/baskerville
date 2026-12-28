@@ -26,9 +26,16 @@ export const MIXES = { english: ENGLISH, even: EVEN, vowels: VOWELS };
 export const THEMES = {
   night: { sky: ["#090d18", "#141c30", "#27324a"], ink: "#eef0f4", letters: ["#eef0f4"] },
   day: { sky: ["#ffffff", "#fbfbf9", "#f3f3f0"], ink: "#1d1914", letters: ["#1d1914"] },
+  // Civil and astronomical twilight appear only by the clock.
+  civil: {
+    sky: ["#a3b4da", "#c9b3c9", "#eab9a2"], ink: "#1f1a30", letters: ["#1f1a30", "#43284a"],
+  },
   // Mid-toned, so both light and dark letters stand out against it.
   twilight: {
     sky: ["#66708f", "#7f6e8a", "#8e6c76"], ink: "#ffffff", letters: ["#e4deee", "#231d36"],
+  },
+  astronomical: {
+    sky: ["#1c2344", "#333059", "#4f3d60"], ink: "#f1eef8", letters: ["#eef0f4", "#c3badd"],
   },
 };
 
@@ -42,9 +49,8 @@ export function resolveTheme(name) {
 const range = (group, label, def, min, max, step) =>
   ({ group, label, type: "range", default: def, min, max, step });
 const toggle = (group, label, def) => ({ group, label, type: "toggle", default: def });
-// `unlisted` values are accepted but left out of the menu.
-const choice = (group, label, def, options, unlisted = []) =>
-  ({ group, label, type: "choice", default: def, options, unlisted });
+const choice = (group, label, def, options) =>
+  ({ group, label, type: "choice", default: def, options });
 
 export const SCHEMA = {
   count:     range("Snow", "Max. letters aloft", 300, 0, 1200, 10),
@@ -64,12 +70,9 @@ export const SCHEMA = {
   minSize:   range("Letters", "Smallest letter (px)", 24, 24, 48, 1),
   depth:     range("Letters", "Depth (nearest ÷ farthest)", 3.2, 1, 5, 0.1),
   farAlpha:  range("Letters", "Farthest opacity", 0.45, 0.2, 1, 0.01),
-  theme:     choice("Appearance", "Sky", "night", ["night", "day", "clock", "system"], ["twilight"]),
+  theme:     choice("Appearance", "Sky", "night", ["night", "day", "twilight", "clock", "system"]),
   accumulation: toggle("Appearance", "Accumulation", false),
 };
-
-export const accepts = (key, value) =>
-  SCHEMA[key].options.includes(value) || SCHEMA[key].unlisted.includes(value);
 
 function coerce(key, value) {
   const s = SCHEMA[key];
@@ -87,7 +90,7 @@ function coerce(key, value) {
       .filter(([glyph, weight]) => glyph && weight > 0 && Number.isFinite(weight));
     return weights.length ? Object.fromEntries(weights) : undefined;
   }
-  return accepts(key, value) ? value : undefined;
+  return s.options.includes(value) ? value : undefined;
 }
 
 // Custom letter mixes are objects, so equal contents must not count as a change.

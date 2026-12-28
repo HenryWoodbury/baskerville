@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { THEMES } from "../src/config.js";
+import { skyAt } from "../src/sun.js";
+
+test("the sun's height picks the phase, six degrees to each twilight", () => {
+  const phases = [10, -3, -9, -15, -30].map(skyAt);
+  assert.deepEqual(phases, ["day", "civil", "twilight", "astronomical", "night"]);
+});
+
+// WCAG relative luminance and contrast.
+const luminance = (hex) => [1, 3, 5]
+  .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  .map((s) => (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4))
+  .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+test("every letter color stands out 3:1 against its whole sky", () => {
+  for (const [name, { sky, letters }] of Object.entries(THEMES)) {
+    for (const ink of letters) {
+      for (const stop of sky) {
+        assert.ok(contrast(ink, stop) >= 3, `${name}: ${ink} on ${stop} ${contrast(ink, stop)}`);
+      }
+    }
+  }
+});

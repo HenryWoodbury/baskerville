@@ -16,6 +16,18 @@
   --rule: rgba(255, 255, 255, 0.35);
 }
 
+:root[data-theme="civil"] {
+  --veil: rgba(246, 236, 242, 0.92);
+  --sheet: rgba(246, 236, 242, 0.97);
+  --rule: rgba(31, 26, 48, 0.3);
+}
+
+:root[data-theme="astronomical"] {
+  --veil: rgba(30, 30, 58, 0.88);
+  --sheet: rgba(30, 30, 58, 0.96);
+  --rule: rgba(241, 238, 248, 0.26);
+}
+
 * { box-sizing: border-box; }
 
 html, body {

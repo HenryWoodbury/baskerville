@@ -54,10 +54,11 @@ to `count`, lower is sparser, higher refills faster.
 
 Sky choices:
 
-- `night` and `day`
+- `night`, `day` and `twilight`
 - `system`: night in dark mode, day in light mode
-- `clock`: day, twilight or night by the height of the sun, with location estimated from the
-  time zone. `?theme=twilight` previews twilight.
+- `clock`: by the height of the sun, with location estimated from the time zone. Day, then
+  civil, nautical and astronomical twilight at six degrees each, then night. The `twilight`
+  choice is the nautical phase.
 
 ## Legibility
 

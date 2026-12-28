@@ -1,7 +1,6 @@
 // Which sky the sun calls for, from the clock and a rough location.
 
 const RAD = Math.PI / 180;
-export const TWILIGHT_ELEVATION = 6;   // degrees either side of the horizon
 
 // The sun's height in degrees, using the low-precision almanac formulas.
 export function sunElevation(date, latitude, longitude) {
@@ -28,9 +27,15 @@ export function roughLocation(date) {
   };
 }
 
+// The phases of twilight, each six degrees of the sun's height below the horizon.
+export function skyAt(height) {
+  if (height >= 0) return "day";
+  if (height >= -6) return "civil";
+  if (height >= -12) return "twilight";      // nautical, the middle phase
+  return height >= -18 ? "astronomical" : "night";
+}
+
 export function skyByTime(date = new Date()) {
   const { latitude, longitude } = roughLocation(date);
-  const height = sunElevation(date, latitude, longitude);
-  if (height > TWILIGHT_ELEVATION) return "day";
-  return height < -TWILIGHT_ELEVATION ? "night" : "twilight";
+  return skyAt(sunElevation(date, latitude, longitude));
 }
