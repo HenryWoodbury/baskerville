@@ -1,0 +1,100 @@
+// One schema drives defaults, validation, URL parameters and the settings panel.
+
+import { DEFAULT_FONT, FONTS } from "./fonts.js";
+
+export const CURRENTS = {
+  calm:    { drift: 0.3, gust: 0.1, turbulence: 14, vortices: 0, spin: 0,   updraft: 0 },
+  breeze:  { drift: 1.0, gust: 0.35, turbulence: 26, vortices: 2, spin: 70,  updraft: 0 },
+  eddies:  { drift: 0.5, gust: 0.25, turbulence: 34, vortices: 7, spin: 150, updraft: 8 },
+  gusts:   { drift: 1.3, gust: 1.1,  turbulence: 34, vortices: 3, spin: 110, updraft: 6 },
+  squall:  { drift: 2.4, gust: 0.9,  turbulence: 70, vortices: 6, spin: 210, updraft: 14 },
+};
+
+const VOWELS = { a: 8, e: 12, i: 7, o: 8, u: 3 };
+const ENGLISH = {
+  e: 12.7, t: 9.1, a: 8.2, o: 7.5, i: 7, n: 6.7, s: 6.3, h: 6.1, r: 6, d: 4.3, l: 4, c: 2.8,
+  u: 2.8, m: 2.4, w: 2.4, f: 2.2, g: 2, y: 2, p: 1.9, b: 1.5, v: 1, k: 0.8, j: 0.15,
+  x: 0.15, q: 0.1, z: 0.07,
+};
+const EVEN = Object.fromEntries([..."abcdefghijklmnopqrstuvwxyz"].map((c) => [c, 1]));
+
+// Add an entry here, or pass a { glyph: weight } object to set({ mix }).
+export const MIXES = { english: ENGLISH, even: EVEN, vowels: VOWELS };
+
+export const THEMES = {
+  night: { sky: ["#090d18", "#141c30", "#27324a"], ink: "#eef0f4" },
+  paper: { sky: ["#f6f2e8", "#eee8da", "#e2dac8"], ink: "#1d1914" },
+};
+
+const range = (group, label, def, min, max, step) =>
+  ({ group, label, type: "range", default: def, min, max, step });
+const choice = (group, label, def, options) =>
+  ({ group, label, type: "choice", default: def, options });
+const toggle = (group, label, def) => ({ group, label, type: "toggle", default: def });
+
+export const SCHEMA = {
+  count:     range("Snow", "Most letters aloft", 300, 0, 1200, 10),
+  intensity: range("Snow", "Snowfall intensity", 1, 0, 4, 0.1),
+  fallSpeed: range("Snow", "Fall speed", 1, 0.2, 3, 0.05),
+  tumble:    range("Snow", "Tumble", 0.45, 0, 1, 0.05),
+
+  current:   choice("Wind", "Current", "eddies", Object.keys(CURRENTS)),
+  wind:      range("Wind", "Wind strength", 1, 0, 3, 0.05),
+  direction: range("Wind", "Wind leaning (left to right)", 0.35, -1, 1, 0.05),
+  eddySize:  range("Wind", "Eddy size", 1, 0.4, 2.5, 0.05),
+  weather:   toggle("Wind", "Changing weather", false),
+
+  font:      choice("Letters", "Font", DEFAULT_FONT, Object.keys(FONTS)),
+  mix:       choice("Letters", "Letter mix", "english", Object.keys(MIXES)),
+  capitals:  range("Letters", "Share of capitals", 0.12, 0, 1, 0.01),
+  minSize:   range("Letters", "Smallest letter (px)", 24, 24, 48, 1),
+  depth:     range("Letters", "Depth (nearest ÷ farthest)", 3.2, 1, 5, 0.1),
+  farAlpha:  range("Letters", "Farthest opacity", 0.45, 0.2, 1, 0.01),
+  theme:     choice("Letters", "Sky", "night", Object.keys(THEMES)),
+};
+
+function coerce(key, value) {
+  const s = SCHEMA[key];
+  if (s.type === "range") {
+    const n = value === "" || value === null ? NaN : Number(value);
+    return Number.isFinite(n) ? Math.min(s.max, Math.max(s.min, n)) : undefined;
+  }
+  if (s.type === "toggle") return value === true || value === "true" || value === "1";
+  if (key === "mix" && value && typeof value === "object") {
+    const weights = Object.entries(value)
+      .map(([glyph, weight]) => [glyph, Number(weight)])
+      .filter(([glyph, weight]) => glyph && weight > 0 && Number.isFinite(weight));
+    return weights.length ? Object.fromEntries(weights) : undefined;
+  }
+  return s.options.includes(value) ? value : undefined;
+}
+
+// Custom letter mixes are objects, so equal contents must not count as a change.
+const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+export function createConfig(overrides = {}) {
+  const values = Object.fromEntries(Object.entries(SCHEMA).map(([k, s]) => [k, s.default]));
+  const listeners = new Set();
+
+  function set(patch) {
+    const changed = new Set();
+    for (const [key, raw] of Object.entries(patch)) {
+      const value = Object.hasOwn(SCHEMA, key) ? coerce(key, raw) : undefined;
+      if (value === undefined) {
+        console.warn(`baskerville: ignored setting ${key}=${JSON.stringify(raw)}`);
+      } else if (!same(value, values[key])) {
+        values[key] = value;
+        changed.add(key);
+      }
+    }
+    if (changed.size) listeners.forEach((fn) => fn(values, changed));
+  }
+
+  set(overrides);
+  return {
+    values,
+    set,
+    get: () => ({ ...values }),
+    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
+  };
+}

@@ -1,0 +1,150 @@
+// Letter particles: spawning, motion and tumbling.
+// A letter's distance d runs from 1 (nearest) to config.depth (farthest).
+
+import { MIXES } from "./config.js";
+import { rand } from "./util.js";
+import { Z_SCALE } from "./wind.js";
+
+const FALL = 36;                 // still-air fall speed, world units a second
+const TAU = Math.PI * 2;
+const MEAN_SCALE = 1.6;          // typical on-screen magnification across depths
+
+export function createFlurry(config, wind, view) {
+  const letters = [];
+  const air = { x: 0, y: 0, z: 0, swirl: 0 };
+  let owed = 0;
+  let range = config.values.depth;
+  let glyphs = [], cumulative = [];
+
+  function setMix() {
+    const { mix } = config.values;
+    const weights = Object.entries(typeof mix === "string" ? MIXES[mix] : mix);
+    let sum = 0;
+    glyphs = weights.map(([g]) => g);
+    cumulative = weights.map(([, w]) => (sum += w));
+  }
+
+  function pickGlyph() {
+    const r = Math.random() * cumulative[cumulative.length - 1];
+    const glyph = glyphs[cumulative.findIndex((c) => r < c)];
+    return Math.random() < config.values.capitals ? glyph.toUpperCase() : glyph;
+  }
+
+  // Half extents of the visible world at distance d.
+  const halfW = (d) => (view.width / 2) * (d / config.values.depth);
+  const halfH = (d) => (view.height / 2) * (d / config.values.depth);
+  // World margin that hides a whole glyph beyond the edge.
+  const margin = () => config.values.minSize * 1.5;
+
+  function spawn() {
+    // Skewed toward the far side, so a few large letters pass in front of many small ones.
+    const d = 1 + (config.values.depth - 1) * Math.pow(Math.random(), 0.65);
+    const span = halfW(d) + margin();
+    return {
+      glyph: pickGlyph(),
+      x: rand(-span, span),
+      y: -halfH(d) - margin() - rand(0, 40),
+      d,
+      vx: wind.mean, vy: FALL * config.values.fallSpeed, vd: 0,
+      heft: rand(0.75, 1.3),       // relative fall speed
+      drag: rand(0.35, 1.1),       // seconds to match the air
+      roll: rand(0, TAU), pitch: rand(-0.9, 0.9), yaw: rand(-0.9, 0.9),
+      vroll: rand(-0.6, 0.6), vpitch: rand(-1, 1), vyaw: rand(-1, 1),
+      restless: Math.random(),     // how readily this letter flips right over
+      fade: 1,
+      dying: false,
+    };
+  }
+
+  function move(p, dt) {
+    const v = config.values;
+    wind.sample(p.x, p.y, (p.d - 1) * Z_SCALE, air);
+
+    // A tilted letter glides sideways and sinks more slowly.
+    const sinPitch = Math.sin(p.pitch), sinYaw = Math.sin(p.yaw);
+    const fall = FALL * v.fallSpeed * p.heft * (1 - 0.35 * sinPitch * sinPitch);
+    const follow = 1 - Math.exp(-dt / p.drag);
+    p.vx += (air.x + sinYaw * 22 * v.tumble - p.vx) * follow;
+    p.vy += (air.y + fall - p.vy) * follow;
+    p.vd += (air.z / Z_SCALE + sinPitch * 0.08 * v.tumble - p.vd) * follow;
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.d += p.vd * dt;
+    if (p.d < 1) { p.d = 1; p.vd = Math.abs(p.vd); }
+    if (p.d > v.depth) { p.d = v.depth; p.vd = -Math.abs(p.vd); }
+
+    // Roll follows the local swirl. Pitch and yaw are springs that settle face-on,
+    // kicked by the air; a hard enough kick carries a letter right over.
+    const slip = Math.hypot(air.x - p.vx, air.y - p.vy);
+    const kick = v.tumble * (1.6 + Math.min(slip, 60) * 0.04) * Math.sqrt(dt);
+    p.vroll += (air.swirl * 0.5 - p.vroll * 0.35) * dt + rand(-kick, kick) * 0.4;
+    p.vpitch += (-2.6 * Math.sin(p.pitch) - p.vpitch * 0.7) * dt + rand(-kick, kick);
+    p.vyaw += (-2.6 * Math.sin(p.yaw) - p.vyaw * 0.7) * dt + rand(-kick, kick);
+    if (Math.random() < dt * 0.05 * v.tumble * p.restless) {
+      const flip = (Math.random() < 0.5 ? -1 : 1) * rand(4, 6);
+      if (Math.random() < 0.5) p.vpitch += flip; else p.vyaw += flip;
+    }
+    p.roll = (p.roll + p.vroll * dt) % TAU;
+    p.pitch += p.vpitch * dt;
+    p.yaw += p.vyaw * dt;
+
+    // Wrap sideways so wind never empties the upwind side.
+    const span = halfW(p.d) + margin();
+    if (p.x > span) p.x -= span * 2;
+    else if (p.x < -span) p.x += span * 2;
+  }
+
+  function step(dt, sky) {
+    const { count, intensity, fallSpeed } = config.values;
+    let living = 0;
+    for (const p of letters) if (!p.dying) living++;
+
+    // A lowered cap fades the surplus out, picked at random to keep every depth populated.
+    while (living > count) {
+      const p = letters[Math.floor(Math.random() * letters.length)];
+      if (!p.dying) { p.dying = true; living--; }
+    }
+
+    // At intensity 1, letters arrive as fast as they leave when the sky holds `count`.
+    const lifetime = view.height / (FALL * Math.max(fallSpeed, 0.2) * MEAN_SCALE);
+    const rate = (intensity * sky.intensity * count) / lifetime;
+    owed = Math.min(owed + rate * dt, Math.max(2, rate * 0.25));
+    while (owed >= 1) {
+      owed -= 1;
+      if (living < count) { letters.push(spawn()); living++; }
+    }
+
+    for (let i = letters.length - 1; i >= 0; i--) {
+      const p = letters[i];
+      move(p, dt);
+      if (p.dying) p.fade -= dt / 1.2;
+      const gone = p.fade <= 0 ||
+        p.y > halfH(p.d) + margin() || p.y < -halfH(p.d) - margin() * 4;
+      if (gone) {
+        letters[i] = letters[letters.length - 1];
+        letters.pop();
+      }
+    }
+  }
+
+  setMix();
+  return {
+    letters,
+    step,
+    reletter() { setMix(); for (const p of letters) p.glyph = pickGlyph(); },
+    // Move letters into a new depth range without shifting them on screen.
+    redepth() {
+      const next = config.values.depth;
+      for (const p of letters) {
+        const t = range > 1 ? (p.d - 1) / (range - 1) : Math.random();
+        const d = 1 + (next - 1) * t;
+        const scale = (range / p.d) * (d / next);
+        p.x *= scale;
+        p.y *= scale;
+        p.d = d;
+      }
+      range = next;
+    },
+  };
+}
