@@ -5,6 +5,12 @@
 }
 
 :root[data-theme="day"] {
+  --veil: rgba(31, 58, 94, 0.9);
+  --sheet: rgba(31, 58, 94, 0.96);
+  --rule: rgba(255, 255, 255, 0.3);
+}
+
+:root[data-theme="soot"] {
   --veil: rgba(255, 255, 255, 0.92);
   --sheet: rgba(255, 255, 255, 0.97);
   --rule: rgba(34, 29, 23, 0.25);
@@ -17,9 +23,9 @@
 }
 
 :root[data-theme="civil"] {
-  --veil: rgba(246, 236, 242, 0.92);
-  --sheet: rgba(246, 236, 242, 0.97);
-  --rule: rgba(31, 26, 48, 0.3);
+  --veil: rgba(38, 50, 76, 0.9);
+  --sheet: rgba(38, 50, 76, 0.96);
+  --rule: rgba(255, 255, 255, 0.3);
 }
 
 :root[data-theme="astronomical"] {

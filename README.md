@@ -55,6 +55,7 @@ to `count`, lower is sparser, higher refills faster.
 Sky choices:
 
 - `night`, `day` and `twilight`
+- `soot`: dark letters on a white sky
 - `system`: night in dark mode, day in light mode
 - `clock`: by the height of the sun, with location estimated from the time zone. Day, then
   civil, nautical and astronomical twilight at six degrees each, then night. The `twilight`

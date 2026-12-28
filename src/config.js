@@ -25,18 +25,13 @@ export const MIXES = { english: ENGLISH, even: EVEN, vowels: VOWELS };
 // `ink` colors the text; `letters` lists the inks the snow is drawn in.
 export const THEMES = {
   night: { sky: ["#090d18", "#141c30", "#27324a"], ink: "#eef0f4", letters: ["#eef0f4"] },
-  day: { sky: ["#ffffff", "#fbfbf9", "#f3f3f0"], ink: "#1d1914", letters: ["#1d1914"] },
-  // Civil and astronomical twilight appear only by the clock.
-  civil: {
-    sky: ["#a3b4da", "#c9b3c9", "#eab9a2"], ink: "#1f1a30", letters: ["#1f1a30", "#43284a"],
-  },
-  // Mid-toned, so both light and dark letters stand out against it.
-  twilight: {
-    sky: ["#66708f", "#7f6e8a", "#8e6c76"], ink: "#ffffff", letters: ["#e4deee", "#231d36"],
-  },
-  astronomical: {
-    sky: ["#1c2344", "#333059", "#4f3d60"], ink: "#f1eef8", letters: ["#eef0f4", "#c3badd"],
-  },
+  // A clear winter sky, deep enough for white letters.
+  day: { sky: ["#3f6fa8", "#507cac", "#6189b5"], ink: "#ffffff", letters: ["#ffffff"] },
+  soot: { sky: ["#ffffff", "#fbfbf9", "#f3f3f0"], ink: "#1d1914", letters: ["#1d1914"] },
+  // Each twilight is darker than the last; civil and astronomical appear only by the clock.
+  civil: { sky: ["#46638c", "#5f6c8e", "#93705f"], ink: "#ffffff", letters: ["#ffffff"] },
+  twilight: { sky: ["#3a456b", "#594d74", "#7a5563"], ink: "#ffffff", letters: ["#ffffff"] },
+  astronomical: { sky: ["#1c2344", "#333059", "#4f3d60"], ink: "#f1eef8", letters: ["#eef0f4"] },
 };
 
 // "system" follows the device's light or dark setting; "clock" follows the sun.
@@ -70,7 +65,7 @@ export const SCHEMA = {
   minSize:   range("Letters", "Smallest letter (px)", 24, 24, 48, 1),
   depth:     range("Letters", "Depth (nearest ÷ farthest)", 3.2, 1, 5, 0.1),
   farAlpha:  range("Letters", "Farthest opacity", 0.45, 0.2, 1, 0.01),
-  theme:     choice("Appearance", "Sky", "night", ["night", "day", "twilight", "clock", "system"]),
+  theme:     choice("Appearance", "Sky", "night", ["night", "day", "twilight", "clock", "soot", "system"]),
   accumulation: toggle("Appearance", "Accumulation", false),
 };
 

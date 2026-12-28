@@ -27,3 +27,15 @@ test("every letter color stands out 3:1 against its whole sky", () => {
     }
   }
 });
+
+test("the sky darkens with each phase from day to night", () => {
+  const brightness = ["day", "civil", "twilight", "astronomical", "night"].map((name) =>
+    THEMES[name].sky.reduce((sum, stop) => sum + luminance(stop), 0));
+  assert.deepEqual(brightness, brightness.toSorted((a, b) => b - a));
+});
+
+test("snow is light everywhere but soot", () => {
+  for (const [name, { letters }] of Object.entries(THEMES)) {
+    for (const ink of letters) assert.equal(luminance(ink) > 0.8, name !== "soot", name);
+  }
+});
