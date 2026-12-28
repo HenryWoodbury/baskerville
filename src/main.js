@@ -5,7 +5,7 @@ import { createFlurry } from "./flurry.js";
 import { createRenderer } from "./render.js";
 import { createPanel } from "./panel.js";
 import { applyTheme, onSkyChange } from "./theme.js";
-import { setupSheets } from "./sheets.js";
+import { setupSheets, toggleControls } from "./sheets.js";
 
 const MAX_DT = 1 / 30;
 const PREWARM_SECONDS = 26;      // open mid-snowfall rather than on an empty sky
@@ -81,8 +81,8 @@ async function start() {
   });
   addEventListener("keydown", (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("select")) return;
-    if (e.key === "h" || e.key === "H") document.body.classList.toggle("bare");
-    // Space keeps its usual job on buttons and in the Help and Credits boxes.
+    if (e.key === "h" || e.key === "H") toggleControls();
+    // Space is left alone while focus is on a button or inside Help or Credits.
     if (e.code === "Space" && !e.target.closest?.("button, .sheet")) {
       e.preventDefault();
       paused = !paused;

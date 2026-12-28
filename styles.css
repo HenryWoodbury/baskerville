@@ -83,7 +83,7 @@ html, body {
   max-height: calc(100dvh - 112px);
 }
 
-body.bare #panel-toggle, body.bare #panel, body.bare .sheet { display: none; }
+body.bare #panel-toggle { display: none; }
 
 #panel fieldset {
   border: 0;

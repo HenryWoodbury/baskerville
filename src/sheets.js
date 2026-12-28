@@ -9,6 +9,22 @@ export function setupSheets() {
   }
 }
 
+let putAway = [];                // the boxes that were open when the controls were hidden
+
+// Hidden boxes are closed, so a click on the snow can't dismiss what you can't see.
+export function toggleControls() {
+  if (document.body.classList.toggle("bare")) {
+    putAway = [...document.querySelectorAll("[popover]:popover-open")].map((box) => box.id);
+    for (const id of putAway.toReversed()) document.getElementById(id).hidePopover();
+    return;
+  }
+  for (const id of putAway) {
+    // Help and Credits reopen from their buttons, which keeps them nested in the panel.
+    if (id === "panel") document.getElementById(id).showPopover();
+    else document.querySelector(`#panel [popovertarget="${id}"]`).click();
+  }
+}
+
 export function sheetButton(id, text) {
   const button = Object.assign(document.createElement("button"), {
     type: "button", textContent: text,
