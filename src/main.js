@@ -8,6 +8,7 @@ import { createPanel } from "./panel.js";
 import { applyTheme, onSkyChange } from "./theme.js";
 import { setupSheets, toggleControls } from "./sheets.js";
 import { attachGestures } from "./gestures.js";
+import { fieldWidth } from "./util.js";
 
 const MAX_DT = 1 / 30;
 const PREWARM_SECONDS = 26;      // open mid-snowfall rather than on an empty sky
@@ -41,7 +42,7 @@ function advance(dt) {
   clock += dt;
   direct();
   const depth = config.values.depth;
-  const bounds = { halfW: view.width / 2, halfH: view.height / 2, depth: (depth - 1) * Z_SCALE };
+  const bounds = { halfW: fieldWidth(view) / 2, halfH: view.height / 2, depth: (depth - 1) * Z_SCALE };
   wind.step(dt, bounds);
   flurry.step(dt);
   bank.step(dt);

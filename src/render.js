@@ -74,6 +74,8 @@ export function createRenderer(canvas, config, view) {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     view.width = canvas.clientWidth;
     view.height = canvas.clientHeight;
+    // A touch screen can turn, and browser bars leave the view shorter than the screen.
+    view.longSide = matchMedia("(pointer: coarse)").matches ? Math.max(screen.width, screen.height) : 0;
     canvas.width = Math.round(view.width * dpr);
     canvas.height = Math.round(view.height * dpr);
     invalidate();

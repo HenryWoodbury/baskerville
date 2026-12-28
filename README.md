@@ -28,7 +28,7 @@ node --test test/*.test.js
 
 With “Accumulation” checked, a letter that reaches the bottom settles where it lands, on a mound
 at its depth: near, middle or far. Near mounds build quickly and stay low; far ones build
-slowly and stand higher behind them. A mound packs down as it fills, then melts from below,
+slowly and stand higher behind them. A letter the mound can’t hold sinks into it. A mound packs down as it fills, then melts from below,
 faster once it is past half its height limit.
 
 ## Settings
@@ -49,7 +49,8 @@ baskerville.drive(null);
 Currents (`calm`, `breeze`, `eddies`, `gusts`, `squall`) are profiles in `CURRENTS`.
 Letter mixes are weight maps in `MIXES`, set by URL or code rather than in the panel.
 
-`count` is how many letters the sky holds. `intensity` is how hard it snows: 1 fills the sky
+`count` is how many letters the screen holds. The snowfield is as wide as the screen’s longer side,
+so it holds more on a screen taller than it is wide. `intensity` is how hard it snows: 1 fills the sky
 to `count`, lower is sparser, higher refills faster.
 
 Sky choices:

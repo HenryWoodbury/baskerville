@@ -2,7 +2,7 @@
 // A letter's distance d runs from 1 (nearest) to config.depth (farthest).
 
 import { MIXES } from "./config.js";
-import { rand } from "./util.js";
+import { fieldWidth, rand } from "./util.js";
 import { Z_SCALE } from "./wind.js";
 
 const FALL = 36;                 // still-air fall speed, world units a second
@@ -31,8 +31,8 @@ export function createFlurry(config, wind, view, bank) {
     return Math.random() < config.values.capitals ? glyph.toUpperCase() : glyph;
   }
 
-  // Half extents of the visible world at distance d.
-  const halfW = (d) => (view.width / 2) * (d / config.values.depth);
+  // Half extents of the snowfield at distance d; up and down it matches the view.
+  const halfW = (d) => (fieldWidth(view) / 2) * (d / config.values.depth);
   const halfH = (d) => (view.height / 2) * (d / config.values.depth);
   // World margin that hides a whole glyph beyond the edge.
   const margin = () => config.values.minSize * 1.5;
@@ -100,7 +100,9 @@ export function createFlurry(config, wind, view, bank) {
   }
 
   function step(dt) {
-    const { count, intensity, fallSpeed } = config.values;
+    const { intensity, fallSpeed } = config.values;
+    // `count` is for the letters in view; a field wider than the view holds more.
+    const count = Math.round(config.values.count * (fieldWidth(view) / view.width));
     let living = 0;
     for (const p of letters) if (!p.dying) living++;
 

@@ -20,9 +20,9 @@ function snow(settings) {
   return { config, bank, flurry, run };
 }
 
-// Height of each mound's highest letter, far to near.
-const peaks = (bank) => bank.place().map(({ letters }) =>
-  Math.max(0, ...letters.map((p) => view.height / 2 - p.y * (3.2 / p.d))));
+// Height of each mound's highest settled letter, far to near.
+const peaks = (bank) => bank.place().map(({ letters }) => Math.max(
+  0, ...letters.filter((p) => !p.soaking).map((p) => view.height / 2 - p.y * (3.2 / p.d))));
 
 test("accumulation is off unless asked for, and reads URL strings", () => {
   assert.equal(createConfig().values.accumulation, false);
@@ -96,4 +96,29 @@ test("a depth change keeps resting letters within the new range", () => {
   sky.bank.redepth();
   const all = sky.bank.place().flatMap(({ letters }) => letters);
   assert.ok(all.every((p) => p.d >= 1 && p.d <= 2));
+});
+
+test("no letter falls through to the bottom edge", () => {
+  const sky = snow({ count: 1200, fallSpeed: 3, direction: 1, wind: 3 });
+  for (let i = 0; i < 90; i++) {
+    sky.run(1);
+    for (const p of sky.flurry.letters) {
+      const s = 3.2 / p.d;
+      const below = view.height / 2 + p.y * s + 6 * s - view.height;
+      if (Math.abs(p.x * s) <= view.width / 2) assert.ok(below < 0, `${below}`);
+    }
+  }
+});
+
+test("turning a phone finds snow and mounds across the new width", () => {
+  const phone = { width: 390, height: 844 };
+  const config = createConfig({ accumulation: true });
+  const bank = createBank(config, phone);
+  const flurry = createFlurry(config, still, phone, bank);
+  for (let t = 0; t < 120; t += 1 / 30) { flurry.step(1 / 30); bank.step(1 / 30); }
+  Object.assign(phone, { width: 844, height: 390 });
+  const xs = bank.place().flatMap(({ letters }) => letters.map((p) => p.sx));
+  assert.ok(Math.min(...xs) < -350 && Math.max(...xs) > 350);
+  const falling = flurry.letters.map((p) => p.x * (3.2 / p.d));
+  assert.ok(Math.min(...falling) < -350 && Math.max(...falling) > 350);
 });
