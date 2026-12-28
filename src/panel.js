@@ -1,7 +1,7 @@
 // Settings panel generated from the schema; it reads and writes only through config.
 
 import { SCHEMA } from "./config.js";
-import { sheetButton } from "./sheets.js";
+import { boxFooter } from "./sheets.js";
 
 export function createPanel(root, button, config) {
   const body = root.querySelector(".box-body");
@@ -39,12 +39,7 @@ export function createPanel(root, button, config) {
     fields.set(key, { input, output });
   }
 
-  const footer = document.createElement("footer");
-  footer.append(
-    sheetButton("help", "Help"), " | ", sheetButton("credits", "Credits"),
-    ` | © ${new Date().getFullYear()}`,
-  );
-  root.append(footer);
+  root.append(boxFooter());
 
   function sync(values, changed) {
     for (const key of changed) {
