@@ -3,9 +3,14 @@
   --rule: rgba(238, 240, 244, 0.22);
 }
 
-:root[data-theme="paper"] {
-  --veil: rgba(243, 238, 226, 0.9);
+:root[data-theme="day"] {
+  --veil: rgba(255, 255, 255, 0.92);
   --rule: rgba(34, 29, 23, 0.25);
+}
+
+:root[data-theme="twilight"] {
+  --veil: rgba(46, 42, 62, 0.9);
+  --rule: rgba(255, 255, 255, 0.35);
 }
 
 * { box-sizing: border-box; }
@@ -126,3 +131,4 @@ body.page { overflow: visible; height: auto; min-height: 100vh; font-size: 18px;
 .page .button { display: inline-block; padding: 8px 18px; border: 1px solid var(--ink);
   text-decoration: none; }
 .page .button:hover { text-decoration: underline; }
+:root[data-theme="twilight"] .page blockquote footer { opacity: 1; }

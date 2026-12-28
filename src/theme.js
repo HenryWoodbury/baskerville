@@ -20,7 +20,10 @@ export function savedChoice() {
   try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
 }
 
+// Calls back when the sky may have changed: device mode, another tab, or the sun moving on.
 export function onSkyChange(fn) {
   darkScheme()?.addEventListener("change", fn);
+  setInterval(fn, 60_000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) fn(); });
   addEventListener("storage", (e) => { if (e.key === STORAGE_KEY) fn(); });
 }

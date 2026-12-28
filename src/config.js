@@ -1,6 +1,7 @@
 // One schema drives defaults, validation, URL parameters and the settings panel.
 
 import { DEFAULT_FONT, FONTS } from "./fonts.js";
+import { skyByTime } from "./sun.js";
 
 export const CURRENTS = {
   calm:    { drift: 0.3, gust: 0.1, turbulence: 14, vortices: 0, spin: 0,   updraft: 0 },
@@ -21,20 +22,28 @@ const EVEN = Object.fromEntries([..."abcdefghijklmnopqrstuvwxyz"].map((c) => [c,
 // Add an entry here, or pass a { glyph: weight } object to set({ mix }).
 export const MIXES = { english: ENGLISH, even: EVEN, vowels: VOWELS };
 
+// `ink` colors the text; `letters` lists the inks the snow is drawn in.
 export const THEMES = {
-  night: { sky: ["#090d18", "#141c30", "#27324a"], ink: "#eef0f4" },
-  paper: { sky: ["#f6f2e8", "#eee8da", "#e2dac8"], ink: "#1d1914" },
+  night: { sky: ["#090d18", "#141c30", "#27324a"], ink: "#eef0f4", letters: ["#eef0f4"] },
+  day: { sky: ["#ffffff", "#fbfbf9", "#f3f3f0"], ink: "#1d1914", letters: ["#1d1914"] },
+  // Mid-toned, so both light and dark letters stand out against it.
+  twilight: {
+    sky: ["#66708f", "#7f6e8a", "#8e6c76"], ink: "#ffffff", letters: ["#e4deee", "#231d36"],
+  },
 };
 
-// The "system" sky follows the device's light or dark setting, and stays night if unknown.
+// "system" follows the device's light or dark setting; "dynamic" follows the sun.
 export const darkScheme = () => globalThis.matchMedia?.("(prefers-color-scheme: dark)");
-export const resolveTheme = (name) =>
-  name !== "system" ? name : darkScheme()?.matches === false ? "paper" : "night";
+export function resolveTheme(name) {
+  if (name === "system") return darkScheme()?.matches === false ? "day" : "night";
+  return name === "dynamic" ? skyByTime() : name;
+}
 
 const range = (group, label, def, min, max, step) =>
   ({ group, label, type: "range", default: def, min, max, step });
-const choice = (group, label, def, options) =>
-  ({ group, label, type: "choice", default: def, options });
+// `unlisted` values are accepted but left out of the menu.
+const choice = (group, label, def, options, unlisted = []) =>
+  ({ group, label, type: "choice", default: def, options, unlisted });
 const toggle = (group, label, def) => ({ group, label, type: "toggle", default: def });
 
 export const SCHEMA = {
@@ -55,8 +64,11 @@ export const SCHEMA = {
   minSize:   range("Letters", "Smallest letter (px)", 24, 24, 48, 1),
   depth:     range("Letters", "Depth (nearest ÷ farthest)", 3.2, 1, 5, 0.1),
   farAlpha:  range("Letters", "Farthest opacity", 0.45, 0.2, 1, 0.01),
-  theme:     choice("Letters", "Sky", "night", [...Object.keys(THEMES), "system"]),
+  theme:     choice("Letters", "Sky", "night", ["night", "day", "dynamic", "system"], ["twilight"]),
 };
+
+export const accepts = (key, value) =>
+  SCHEMA[key].options.includes(value) || SCHEMA[key].unlisted.includes(value);
 
 function coerce(key, value) {
   const s = SCHEMA[key];
@@ -71,7 +83,7 @@ function coerce(key, value) {
       .filter(([glyph, weight]) => glyph && weight > 0 && Number.isFinite(weight));
     return weights.length ? Object.fromEntries(weights) : undefined;
   }
-  return s.options.includes(value) ? value : undefined;
+  return accepts(key, value) ? value : undefined;
 }
 
 // Custom letter mixes are objects, so equal contents must not count as a change.

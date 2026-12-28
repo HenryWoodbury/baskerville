@@ -43,6 +43,7 @@ export function createFlurry(config, wind, view) {
     const span = halfW(d) + margin();
     return {
       glyph: pickGlyph(),
+      tone: Math.random(),         // picks an ink where the sky has more than one
       x: rand(-span, span),
       y: -halfH(d) - margin() - rand(0, 40),
       d,

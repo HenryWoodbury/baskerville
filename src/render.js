@@ -24,7 +24,7 @@ function contrast(a, b) {
 const faced = (cos) => Math.sign(cos) * Math.pow(Math.abs(cos), FACE_BIAS);
 
 // Lowest opacity at which ink stays legible against every part of the sky.
-function legibleAlpha({ sky, ink }) {
+function legibleAlpha(sky, ink) {
   const fg = rgb(ink);
   for (let alpha = 0.2; alpha < 1; alpha += 0.01) {
     const readable = sky.every((stop) => {
@@ -39,10 +39,11 @@ function legibleAlpha({ sky, ink }) {
 
 export function createRenderer(canvas, config, view) {
   const ctx = canvas.getContext("2d", { alpha: false });
-  const atlas = new Map();       // glyph -> mip levels, largest first
-  let dpr = 1, background, floor = 0.2, atlasSize = 0;
+  const atlas = new Map();       // shade and glyph -> mip levels, largest first
+  let dpr = 1, background, atlasSize = 0;
   let atlasKey = "";
-  let ink;                       // letter color of the sky being drawn
+  let inks = [];                 // letter colors of the sky being drawn
+  let floors = [];               // lowest legible opacity for each ink
   let face = DEFAULT_FONT;       // the font being drawn; changes only once loaded
   let optical = 1;               // size boost for faces with a small x-height
 
@@ -54,8 +55,9 @@ export function createRenderer(canvas, config, view) {
   function invalidate() {
     const { minSize, depth } = config.values;
     const theme = resolveTheme(config.values.theme);
-    ink = THEMES[theme].ink;
-    floor = legibleAlpha(THEMES[theme]);
+    const { sky, letters } = THEMES[theme];
+    inks = letters;
+    floors = inks.map((ink) => legibleAlpha(sky, ink));
     // No face may look smaller than the default does at the same setting.
     optical = Math.max(1, xHeight(DEFAULT_FONT) / xHeight(face));
     atlasSize = Math.ceil((minSize * depth * dpr * optical) / ATLAS_STEP) * ATLAS_STEP;
@@ -77,8 +79,9 @@ export function createRenderer(canvas, config, view) {
     invalidate();
   }
 
-  function sprite(glyph) {
-    let mips = atlas.get(glyph);
+  function sprite(glyph, shade) {
+    const id = shade + glyph;
+    let mips = atlas.get(id);
     if (mips) return mips;
     mips = [];
     for (let level = 0; level < MIPS; level++) {
@@ -88,7 +91,7 @@ export function createRenderer(canvas, config, view) {
       c.width = c.height = box;
       const g = c.getContext("2d");
       g.font = cssFont(face, size);
-      g.fillStyle = ink;
+      g.fillStyle = inks[shade];
       // Center the inked shape, so each letter turns about its own middle.
       const m = g.measureText(glyph);
       g.fillText(
@@ -98,7 +101,7 @@ export function createRenderer(canvas, config, view) {
       );
       mips.push({ image: c, size });
     }
-    atlas.set(glyph, mips);
+    atlas.set(id, mips);
     return mips;
   }
 
@@ -109,7 +112,6 @@ export function createRenderer(canvas, config, view) {
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, view.width, view.height);
 
-    const far = Math.max(farAlpha, floor);
     letters.sort((a, b) => b.d - a.d);
     for (const p of letters) {
       const scale = depth / p.d;                       // 1 at the far plane
@@ -124,7 +126,9 @@ export function createRenderer(canvas, config, view) {
       const sp = Math.sign(Math.sin(p.pitch)) * Math.sqrt(1 - cp * cp);
       const sy = Math.sign(Math.sin(p.yaw)) * Math.sqrt(1 - cy * cy);
 
-      const mips = sprite(p.glyph);
+      const shade = Math.floor(p.tone * inks.length);
+      const far = Math.max(farAlpha, floors[shade]);
+      const mips = sprite(p.glyph, shade);
       let level = 0;
       while (level < MIPS - 1 && size < mips[level + 1].size) level++;
       const { image } = mips[level];

@@ -1,6 +1,6 @@
 // Dresses the credits page: the chosen sky, and each name set in its own face.
 
-import { SCHEMA } from "./config.js";
+import { accepts, SCHEMA } from "./config.js";
 import { cssFont, registerFonts } from "./fonts.js";
 import { applyTheme, onSkyChange, savedChoice } from "./theme.js";
 
@@ -8,7 +8,7 @@ registerFonts();
 
 function dress() {
   const saved = savedChoice();
-  const choice = SCHEMA.theme.options.includes(saved) ? saved : SCHEMA.theme.default;
+  const choice = accepts("theme", saved) ? saved : SCHEMA.theme.default;
   const { sky } = applyTheme(choice);
   document.body.style.background = `linear-gradient(${sky.join(", ")}) fixed`;
   document.querySelector("[data-home]").href = `./?theme=${choice}`;

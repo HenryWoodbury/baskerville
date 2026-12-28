@@ -16,7 +16,7 @@ Every setting is listed in `src/config.js`, with its range and default. Change t
 three ways:
 
 - the **Weather** panel
-- the URL: `?current=squall&count=600&theme=paper`
+- the URL: `?current=squall&count=600&theme=day`
 - code or the browser console:
 
 ```js
@@ -31,8 +31,12 @@ Letter mixes are weight maps in `MIXES`.
 `count` is how many letters the sky holds. `intensity` is how hard it snows: 1 fills the sky
 to `count`, lower is sparser, higher refills faster.
 
-The sky is `night`, `paper` or `system`. `system` shows night in dark mode and paper in light
-mode. The credits page follows the same choice.
+Sky choices, which the credits page follows:
+
+- `night` and `day`
+- `system`: night in dark mode, day in light mode
+- `dynamic`: day, twilight or night by the height of the sun, with location estimated from the
+  time zone. `?theme=twilight` previews twilight.
 
 ## Legibility
 
