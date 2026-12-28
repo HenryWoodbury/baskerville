@@ -41,7 +41,11 @@ export function createPanel(root, button, config) {
   const hint = document.createElement("p");
   hint.className = "hint";
   hint.textContent = "H toggles controls. Space toggles pause and restart.";
-  root.append(hint);
+  const credits = document.createElement("a");
+  credits.href = "credits.html";
+  credits.target = "_blank";       // the snow and its settings stay as they are
+  credits.textContent = "Credits";
+  root.append(hint, credits);
 
   function sync(values, changed) {
     for (const key of changed) {

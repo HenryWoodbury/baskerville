@@ -93,6 +93,8 @@ body.bare #panel-toggle, body.bare #panel { display: none; }
 .row select option { color: #111; background: #fff; }
 .row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--ink); }
 
+#panel a { display: inline-block; margin-top: 10px; color: inherit; }
+
 #panel .hint { margin: 14px 0 0; font-size: 15px; opacity: 0.8; }
 
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -107,3 +109,13 @@ body.bare #panel-toggle, body.bare #panel { display: none; }
   background: var(--veil);
   border: 1px solid var(--rule);
 }
+
+/* Text pages, which scroll, unlike the game. */
+html:has(body.page) { height: auto; overflow: auto; }
+body.page { overflow: visible; height: auto; min-height: 100vh; font-size: 18px; line-height: 1.55; }
+.page main { max-width: 36rem; margin: 0 auto; padding: 40px 24px 64px; }
+.page h1 { font-size: 40px; font-weight: 400; font-style: italic; }
+.page section { border-top: 1px solid var(--rule); padding: 8px 0; }
+.page h2 { margin: 12px 0 0; }
+.page a { color: inherit; text-underline-offset: 3px; }
+.page .links { display: flex; gap: 20px; }
