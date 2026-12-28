@@ -6,6 +6,7 @@ import { createRenderer } from "./render.js";
 import { createPanel } from "./panel.js";
 import { applyTheme, onSkyChange } from "./theme.js";
 import { setupSheets, toggleControls } from "./sheets.js";
+import { attachGestures } from "./gestures.js";
 
 const MAX_DT = 1 / 30;
 const PREWARM_SECONDS = 26;      // open mid-snowfall rather than on an empty sky
@@ -74,6 +75,7 @@ async function start() {
   createPanel(document.getElementById("panel"), document.getElementById("panel-toggle"), config);
   for (let t = 0; t < PREWARM_SECONDS; t += MAX_DT) advance(MAX_DT);
 
+  attachGestures(canvas, config);
   addEventListener("resize", renderer.resize);
   onSkyChange(() => {
     applyTheme(config.values.theme);

@@ -12,7 +12,7 @@ const EDDY_SCALE = 260;    // size of the large turbulent swirls
 export function createWind(config) {
   const vortices = [];
   let time = 0;
-  let carried = 0;         // distance the turbulence has been blown downwind
+  let carried = 0;         // downwind drift of the turbulence, per unit of eddy size
   let mean = 0;
   let force = 0;           // current wind strength
   // Profile eases toward the chosen current so switching never jolts the sky.
@@ -43,7 +43,7 @@ export function createWind(config) {
     const gust = noise3(time * 0.16, 7.3, 1.1) * 1.6 + noise3(time * 0.55, 3.7, 9.2) * 0.5;
     force = v.wind;
     mean = DRIFT * force * (v.direction * profile.drift + gust * profile.gust);
-    carried += mean * dt;
+    carried += (mean * dt) / v.eddySize;
 
     const wanted = target.vortices;
     while (vortices.length < wanted) vortices.push(newVortex(bounds, time < 1));
@@ -72,7 +72,7 @@ export function createWind(config) {
     let scale = EDDY_SCALE * v.eddySize;
     let strength = profile.turbulence * force;
     for (let octave = 0; octave < 2; octave++) {
-      const px = (x - carried) / scale, py = y / scale, pz = z / scale;
+      const px = (x - carried * v.eddySize) / scale, py = y / scale, pz = z / scale;
       const t = time * (octave ? 0.22 : 0.09);
       const h = 0.12;
       // Curl of the potential (0, b, a): divergence-free, so letters circle instead of bunching.

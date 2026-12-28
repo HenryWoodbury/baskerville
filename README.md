@@ -10,6 +10,12 @@ python3 -m http.server 8137
 
 Open <http://localhost:8137>. `H` toggles controls. `Space` toggles pause and restart.
 
+Dragging the snow with a mouse or finger changes the weather:
+
+- left or right: wind leaning and strength; holding still mid-drag calms the wind
+- down or up: faster or slower fall
+- circles: larger (clockwise) or smaller (counterclockwise) eddies
+
 ## Settings
 
 Every setting is listed in `src/config.js`, with its range and default. Change them in any of
