@@ -45,7 +45,7 @@ function advance(dt) {
   const bounds = { halfW: fieldWidth(view) / 2, halfH: view.height / 2, depth: (depth - 1) * Z_SCALE };
   wind.step(dt, bounds);
   flurry.step(dt);
-  bank.step(dt);
+  bank.step(dt, wind).forEach(flurry.adopt);
 }
 
 function applySettings(values, changed) {

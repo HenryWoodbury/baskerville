@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createBank } from "../src/bank.js";
 import { createConfig } from "../src/config.js";
 import { createFlurry } from "../src/flurry.js";
+import { createWind, Z_SCALE } from "../src/wind.js";
 
 const view = { width: 1400, height: 800 };
 const still = {
@@ -22,7 +23,7 @@ function snow(settings) {
 
 // Height of each mound's highest settled letter, far to near.
 const peaks = (bank) => bank.place().map(({ letters }) => Math.max(
-  0, ...letters.filter((p) => !p.soaking).map((p) => view.height / 2 - p.y * (3.2 / p.d))));
+  0, ...letters.filter((p) => !p.soaking && !p.loose).map((p) => p.h)));
 
 test("accumulation is on by default, and reads URL strings", () => {
   assert.equal(createConfig().values.accumulation, true);
@@ -123,4 +124,105 @@ test("turning a phone finds snow and mounds across the new width", () => {
   assert.ok(Math.min(...xs) < -350 && Math.max(...xs) > 350);
   const falling = flurry.letters.map((p) => p.x * (3.2 / p.d));
   assert.ok(Math.min(...falling) < -350 && Math.max(...falling) > 350);
+});
+
+const all = (bank) => bank.place().flatMap(({ letters }) => letters);
+
+test("an ordinary spike stands, then swings down about its foot", () => {
+  const sky = snow();
+  sky.run(90);
+  const seen = new Map();
+  for (let frame = 0; frame < 8 * 30; frame++) {
+    sky.run(1 / 30);
+    for (const p of all(sky.bank)) {
+      // Spikes that appear in the first five seconds, caught while still standing.
+      if (frame < 5 * 30 && p.loose && !p.swing && !p.tumble && !seen.has(p)) {
+        seen.set(p, { p, sx: p.sx, h: p.h, roll: p.roll, tumbled: false });
+      }
+      if (p.tumble && seen.has(p)) seen.get(p).tumbled = true;
+    }
+  }
+  const resting = new Set(all(sky.bank));       // some melt away before they land
+  const spikes = [...seen.values()].filter(({ p }) => resting.has(p));
+  const swung = spikes.filter((spike) => !spike.tumbled);
+  assert.ok(swung.length > 0);
+  for (const { p, sx, h, roll } of swung) {
+    assert.ok(!p.loose && p.roll !== roll);
+    assert.ok(Math.abs(p.sx - sx) <= p.size && h - p.h > 0 && h - p.h <= p.size * 1.5);
+  }
+});
+
+test("an extreme spike tumbles downhill, never upward or in a jump, and comes to rest", () => {
+  const config = createConfig();
+  const wind = createWind(config);
+  const bank = createBank(config, view);
+  const flurry = createFlurry(config, wind, view, bank);
+  const bounds = { halfW: view.width / 2, halfH: view.height / 2, depth: 2.2 * Z_SCALE };
+  const tumbles = new Map();
+  for (let frame = 0; frame < 240 * 30; frame++) {
+    wind.step(1 / 30, bounds);
+    flurry.step(1 / 30);
+    bank.step(1 / 30);                         // no wind here, so nothing is lifted away
+    for (const p of all(bank)) {
+      if (!p.tumble) continue;
+      const seen = tumbles.get(p);
+      if (seen) {
+        assert.ok(p.h <= seen.h, "rose");
+        assert.ok(Math.hypot(p.sx - seen.sx, p.h - seen.h) < 20, "jumped");
+        assert.ok(Math.abs(p.sx - seen.start) <= (4 + 0.5) * p.size, "travelled too far");
+      }
+      assert.ok(Math.abs(p.sx) <= view.width / 2, "left the field");
+      tumbles.set(p, { sx: p.sx, h: p.h, start: seen?.start ?? p.sx, frame });
+    }
+  }
+  assert.ok(tumbles.size > 0);
+  const resting = new Set(all(bank));
+  for (const [p, { frame }] of tumbles) {
+    if (resting.has(p) && frame < 239 * 30) assert.ok(!p.tumble && !p.loose);
+  }
+});
+
+test("a landing spike rocks the pile, which comes to rest", () => {
+  const sky = snow();
+  sky.run(90);
+  let ridden = false;
+  for (let frame = 0; frame < 8 * 30; frame++) {
+    sky.run(1 / 30);
+    ridden ||= all(sky.bank).some((p) => p.rock?.riders.length);
+  }
+  assert.ok(ridden);
+  sky.config.set({ intensity: 0, count: 0 });
+  sky.run(8);
+  assert.ok(all(sky.bank).every((p) => !p.rock && !p.loose));
+});
+
+test("a strong wind lifts spikes off, and still air does not", () => {
+  const sky = snow();
+  sky.run(90);
+  while (!all(sky.bank).some((p) => p.loose)) sky.run(1 / 30);     // wait for a spike
+  assert.equal(sky.bank.step(0, still).length, 0);
+  const before = sky.bank.count();
+  const gale = { sample: (x, y, z, out) => Object.assign(out, { x: 0, y: -100, z: 0, swirl: 0 }) };
+  const carried = sky.bank.step(1 / 30, gale);
+  assert.ok(carried.length > 0);
+  assert.ok(carried.every((p) => p.vy < 0 && p.airborne > 0 && !sky.bank.catch(p, p.y)));
+  assert.ok(sky.bank.count() <= before - carried.length);
+});
+
+test("letters lifted off a mound never make others fade from the sky", () => {
+  const config = createConfig();
+  const wind = createWind(config);
+  const bank = createBank(config, view);
+  const flurry = createFlurry(config, wind, view, bank);
+  const bounds = { halfW: view.width / 2, halfH: view.height / 2, depth: 2.2 * Z_SCALE };
+  let lifts = 0;
+  for (let frame = 0; frame < 120 * 30; frame++) {
+    wind.step(1 / 30, bounds);
+    flurry.step(1 / 30);
+    const carried = bank.step(1 / 30, wind);
+    carried.forEach(flurry.adopt);
+    lifts += carried.length;
+    assert.ok(flurry.letters.every((p) => !p.dying));
+  }
+  assert.ok(lifts > 0);
 });

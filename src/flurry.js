@@ -60,6 +60,7 @@ export function createFlurry(config, wind, view, bank) {
 
   function move(p, dt) {
     const v = config.values;
+    if (p.airborne > 0) p.airborne -= dt;
     wind.sample(p.x, p.y, (p.d - 1) * Z_SCALE, air);
 
     // A tilted letter glides sideways and sinks more slowly.
@@ -104,12 +105,13 @@ export function createFlurry(config, wind, view, bank) {
     // `count` is for the letters in view; a field wider than the view holds more.
     const count = Math.round(config.values.count * (fieldWidth(view) / view.width));
     let living = 0;
-    for (const p of letters) if (!p.dying) living++;
+    // Guests, lifted off a mound, ride along without counting toward `count`.
+    for (const p of letters) if (!p.dying && !p.guest) living++;
 
     // A lowered cap fades the surplus out, picked at random to keep every depth populated.
     while (living > count) {
       const p = letters[Math.floor(Math.random() * letters.length)];
-      if (!p.dying) { p.dying = true; living--; }
+      if (!p.dying && !p.guest) { p.dying = true; living--; }
     }
 
     // At intensity 1, letters arrive as fast as they leave when the sky holds `count`.
@@ -134,7 +136,7 @@ export function createFlurry(config, wind, view, bank) {
       // A letter that settles leaves the sky for the bank.
       const settled = !gone && !p.dying && bank?.catch(p, from);
       if (gone || settled) {
-        if (!p.dying) left++;
+        if (!p.dying && !p.guest) left++;
         letters[i] = letters[letters.length - 1];
         letters.pop();
       }
@@ -146,6 +148,7 @@ export function createFlurry(config, wind, view, bank) {
   return {
     letters,
     step,
+    adopt: (p) => letters.push(Object.assign(p, { guest: true })),
     reletter() { setMix(); for (const p of letters) p.glyph = pickGlyph(); },
     // Move letters into a new depth range without shifting them on screen.
     redepth() {
