@@ -3,12 +3,13 @@
 import { DEFAULT_FONT, FONTS } from "./fonts.js";
 import { skyByTime } from "./sun.js";
 
+// `sharp` turns gusts from a sway into bursts between lulls; `reach` scales eddy width.
 export const CURRENTS = {
-  calm:    { drift: 0.3, gust: 0.1, turbulence: 14, vortices: 0, spin: 0,   updraft: 0 },
-  breeze:  { drift: 1.0, gust: 0.35, turbulence: 26, vortices: 2, spin: 70,  updraft: 0 },
-  eddies:  { drift: 0.5, gust: 0.25, turbulence: 34, vortices: 7, spin: 150, updraft: 8 },
-  gusts:   { drift: 1.3, gust: 1.1,  turbulence: 34, vortices: 3, spin: 110, updraft: 6 },
-  squall:  { drift: 2.4, gust: 0.9,  turbulence: 70, vortices: 6, spin: 210, updraft: 14 },
+  calm:   { drift: 0.3, gust: 0.1, sharp: 0, turbulence: 14, vortices: 0, spin: 0,   reach: 1,   updraft: 0 },
+  breeze: { drift: 1.8, gust: 0.1, sharp: 0, turbulence: 12, vortices: 0, spin: 0,   reach: 1,   updraft: 0 },
+  eddies: { drift: 0.2, gust: 0.1, sharp: 0, turbulence: 18, vortices: 7, spin: 160, reach: 1.5, updraft: 8 },
+  gusts:  { drift: 0.2, gust: 2.6, sharp: 1, turbulence: 22, vortices: 2, spin: 90,  reach: 1,   updraft: 4 },
+  squall: { drift: 2.4, gust: 0.9, sharp: 0, turbulence: 70, vortices: 6, spin: 210, reach: 1,   updraft: 14 },
 };
 
 const VOWELS = { a: 8, e: 12, i: 7, o: 8, u: 3 };
@@ -65,8 +66,8 @@ export const SCHEMA = {
   minSize:   range("Letters", "Smallest letter (px)", 24, 24, 48, 1),
   depth:     range("Letters", "Depth (nearest ÷ farthest)", 3.2, 1, 5, 0.1),
   farAlpha:  range("Letters", "Farthest opacity", 0.45, 0.2, 1, 0.01),
-  theme:     choice("Appearance", "Sky", "night", ["night", "day", "twilight", "clock", "soot", "system"]),
-  accumulation: toggle("Appearance", "Accumulation", false),
+  theme:     choice("Appearance", "Sky", "clock", ["night", "day", "twilight", "clock", "soot", "system"]),
+  accumulation: toggle("Appearance", "Accumulation", true),
 };
 
 function coerce(key, value) {

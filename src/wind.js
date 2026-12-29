@@ -40,7 +40,8 @@ export function createWind(config) {
     for (const key in profile) profile[key] += (target[key] - profile[key]) * ease;
 
     time += dt;
-    const gust = noise3(time * 0.16, 7.3, 1.1) * 1.6 + noise3(time * 0.55, 3.7, 9.2) * 0.5;
+    const sway = noise3(time * 0.16, 7.3, 1.1) * 1.6 + noise3(time * 0.55, 3.7, 9.2) * 0.5;
+    const gust = sway + (sway ** 3 - sway) * profile.sharp;  // cubing flattens the lulls
     force = v.wind;
     mean = DRIFT * force * (v.direction * profile.drift + gust * profile.gust);
     carried += (mean * dt) / v.eddySize;
@@ -51,7 +52,7 @@ export function createWind(config) {
       const e = vortices[i];
       e.age += dt;
       e.x += mean * dt;
-      const span = bounds.halfW + e.radius * v.eddySize * 2;
+      const span = bounds.halfW + e.radius * profile.reach * v.eddySize * 2;
       if (e.x > span) e.x -= span * 2;
       else if (e.x < -span) e.x += span * 2;
       e.y += 9 * v.fallSpeed * dt;
@@ -91,7 +92,7 @@ export function createWind(config) {
     }
 
     for (const e of vortices) {
-      const radius = e.radius * v.eddySize;
+      const radius = e.radius * profile.reach * v.eddySize;
       const dx = x - e.x, dy = y - e.y, dz = (z - e.z) * 0.6;
       const r2 = (dx * dx + dy * dy + dz * dz) / (radius * radius);
       if (r2 > 9) continue;

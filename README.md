@@ -26,7 +26,7 @@ node --test test/*.test.js
 
 ## Accumulation
 
-With “Accumulation” checked, a letter that reaches the bottom settles where it lands, on a mound
+With “Accumulation” checked, as it is by default, a letter that reaches the bottom settles where it lands, on a mound
 at its depth: near, middle or far. Near mounds build quickly and stay low; far ones build
 slowly and stand higher behind them. A letter the mound can’t hold sinks into it. A mound packs down as it fills, then melts from below,
 faster once it is past half its height limit.
@@ -53,7 +53,7 @@ Letter mixes are weight maps in `MIXES`, set by URL or code rather than in the p
 so it holds more on a screen taller than it is wide. `intensity` is how hard it snows: 1 fills the sky
 to `count`, lower is sparser, higher refills faster.
 
-Sky choices:
+The sky follows the clock unless another is chosen. Sky choices:
 
 - `night`, `day` and `twilight`
 - `soot`: dark letters on a white sky

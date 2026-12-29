@@ -24,11 +24,13 @@ function snow(settings) {
 const peaks = (bank) => bank.place().map(({ letters }) => Math.max(
   0, ...letters.filter((p) => !p.soaking).map((p) => view.height / 2 - p.y * (3.2 / p.d))));
 
-test("accumulation is off unless asked for, and reads URL strings", () => {
-  assert.equal(createConfig().values.accumulation, false);
+test("accumulation is on by default, and reads URL strings", () => {
+  assert.equal(createConfig().values.accumulation, true);
   assert.equal(createConfig({ accumulation: "true" }).values.accumulation, true);
   assert.equal(createConfig({ accumulation: "false" }).values.accumulation, false);
-  assert.equal(createConfig({ accumulation: "constructor" }).values.accumulation, false);
+  const off = createConfig({ accumulation: false });
+  off.set({ accumulation: "constructor" });
+  assert.equal(off.values.accumulation, false);
 });
 
 test("nothing settles while it is off", () => {
