@@ -16,7 +16,8 @@ const STOP = 0.5;                // a roll ends below this share of the starting
 const JOLT = 0.4;                // slope a hard landing knocks off what its neighbors can hold
 const PIVOT = 0.35;              // a letter's rolling radius, as a share of its size
 const LIFT = 200;                // air speed that carries an exposed letter off
-const MELT = 0.8;                // px a second, scaled up steeply as a mound fills
+const MELT = 0.8;                // px a second, scaled up steeply as a mound deepens
+const SPAN = 4;                  // letter sizes to each side that set the depth at a spot
 
 // Near to far: melting height as a share of the view's shorter side, surface rise per letter size.
 const LAYERS = [
@@ -29,7 +30,7 @@ const flat = (angle) => Math.round(angle / Math.PI) * Math.PI;      // the neare
 
 export function createBank(config, view) {
   let range = config.values.depth;
-  const layers = LAYERS.map((shape) => ({ ...shape, letters: [], ground: new Map(), mean: 0 }));
+  const layers = LAYERS.map((shape) => ({ ...shape, letters: [], ground: new Map(), depthAt: () => 0 }));
   const count = () => layers.reduce((sum, layer) => sum + layer.letters.length, 0);
   const scaleOf = (p) => config.values.depth / p.d;
   const columnOf = (x) => Math.floor(x / COLUMN);
@@ -56,6 +57,20 @@ export function createBank(config, view) {
     for (let c = columnOf(p.sx - p.half); c <= columnOf(p.sx + p.half); c++) {
       if (top > (ground.get(c) ?? 0)) ground.set(c, top);
     }
+  }
+
+  // A mound's depth around a spot: its surface averaged over the field nearby.
+  function averaged(ground) {
+    const edge = fieldWidth(view) / 2;
+    const first = columnOf(-edge), last = columnOf(edge);
+    const sums = [0];
+    for (let c = first; c <= last; c++) sums.push(sums[sums.length - 1] + (ground.get(c) ?? 0));
+    const reach = Math.ceil((SPAN * config.values.minSize) / COLUMN);
+    return (at) => {
+      const c = columnOf(inField(at));
+      const lo = Math.max(first, c - reach), hi = Math.min(last, c + reach);
+      return (sums[hi - first + 1] - sums[lo - first]) / (hi - lo + 1);
+    };
   }
 
   function layerAt(d) {
@@ -98,7 +113,8 @@ export function createBank(config, view) {
 
   // Rule 1: a letter falls to whatever is under it. It is never raised.
   function fall(p, floor, dt) {
-    if (p.h - floor < 1) {
+    if (p.h - floor < COLUMN / 4) {                  // a hairline gap closes at once
+      p.h = Math.min(p.h, floor);
       p.vh = 0;
       return;
     }
@@ -171,9 +187,7 @@ export function createBank(config, view) {
       if (!p.moving && p.vh === 0) raise(ground, p);    // only what has arrived holds others
     }
     layer.ground = ground;
-    let sum = 0;
-    for (const top of ground.values()) sum += top;
-    layer.mean = sum / (fieldWidth(view) / COLUMN);
+    layer.depthAt = averaged(ground);
   }
 
   // Returns the letters the wind has carried off.
@@ -182,8 +196,10 @@ export function createBank(config, view) {
     const { accumulation } = config.values;
     const ease = Math.exp(-dt / EASE), calm = Math.exp(-dt / BEAT);
     for (const layer of layers) {
-      const sink = MELT * (0.5 + (2 * layer.mean / ceilingOf(layer)) ** 4) * dt;
-      for (const p of layer.letters) p.h -= sink;
+      for (const p of layer.letters) {
+        const fill = layer.depthAt(p.sx) / ceilingOf(layer);
+        p.h -= MELT * (0.5 + (2 * fill) ** 4) * dt;
+      }
       support(layer, dt);
 
       let kept = 0;

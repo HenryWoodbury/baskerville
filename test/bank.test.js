@@ -134,6 +134,19 @@ test("the pile holds near its melting height while eddies keep the snow coming",
   }
 });
 
+test("no drift towers over a phone while eddies keep the snow coming", () => {
+  const phone = { width: 390, height: 750 };
+  const config = { current: "eddies" };
+  const sky = snow(config, phone, createWind(createConfig(config)));
+  sky.run(40);
+  let highest = 0;
+  for (let i = 0; i < 40; i++) {
+    sky.run(2);
+    highest += Math.max(...all(sky.bank).map((p) => p.h)) / 40;
+  }
+  assert.ok(highest < phone.height * 0.3, `${highest}`);
+});
+
 test("a long snowfall stands the far mound above the near one", () => {
   const sky = snow();
   sky.run(400);

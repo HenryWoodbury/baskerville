@@ -32,7 +32,7 @@ with nothing under it falls. A letter standing too steeply above its neighbors r
 until friction stops it; “Stickiness” sets how steep a slope it holds. A letter with nothing on
 top of it blows off in a strong enough wind, unless higher ground shelters it. A new letter clings
 for a second unless something hits it, and a landing jolts the letters around it. Mounds melt from
-below, much faster as they grow.
+below, much faster where they stand deep, so a drift wears down.
 
 ## Settings
 
