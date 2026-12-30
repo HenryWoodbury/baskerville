@@ -3,7 +3,7 @@
 // and lifts if the wind beats its cling.
 // Positions are screen px: `sx` from the center line, heights up from the bottom edge.
 
-import { FALL } from "./flurry.js";
+import { FADE, FALL } from "./flurry.js";
 import { fieldWidth, rand } from "./util.js";
 import { Z_SCALE } from "./wind.js";
 
@@ -16,26 +16,26 @@ const STOP = 0.5;                // a roll ends below this share of the starting
 const JOLT = 0.4;                // slope a hard landing knocks off what its neighbors can hold
 const PIVOT = 0.35;              // a letter's rolling radius, as a share of its size
 const LIFT = 200;                // air speed that carries an exposed letter off
-const MELT = 0.8;                // px a second, scaled up steeply as a mound deepens
-const SPAN = 4;                  // letter sizes to each side that set the depth at a spot
+const MELT = 0.8;                // px a second, scaled up steeply as a mound grows taller
+const SPAN = 4;                  // smallest-letter sizes to each side that set a spot's height
 
 // Near to far: melting height as a share of the view's shorter side, surface rise per letter size.
 const LAYERS = [
-  { ceiling: 0.16, loft: 0.25 },
-  { ceiling: 0.23, loft: 0.4 },
-  { ceiling: 0.3, loft: 0.6 },
+  { meltHeight: 0.16, loft: 0.25 },
+  { meltHeight: 0.23, loft: 0.4 },
+  { meltHeight: 0.3, loft: 0.6 },
 ];
 
 const flat = (angle) => Math.round(angle / Math.PI) * Math.PI;      // the nearer flat side
 
 export function createBank(config, view) {
   let range = config.values.depth;
-  const layers = LAYERS.map((shape) => ({ ...shape, letters: [], ground: new Map(), depthAt: () => 0 }));
+  const layers = LAYERS.map((shape) => ({ ...shape, letters: [], ground: new Map(), heightAt: () => 0 }));
   const count = () => layers.reduce((sum, layer) => sum + layer.letters.length, 0);
   const scaleOf = (p) => config.values.depth / p.d;
   const columnOf = (x) => Math.floor(x / COLUMN);
   // From the shorter side, so a mound keeps its height when a phone turns.
-  const ceilingOf = (layer) => Math.min(view.width, view.height) * layer.ceiling;
+  const meltHeightOf = (layer) => Math.min(view.width, view.height) * layer.meltHeight;
 
   // The field's edges are walls: nothing beyond them reads as a cliff.
   const inField = (x) => {
@@ -59,7 +59,7 @@ export function createBank(config, view) {
     }
   }
 
-  // A mound's depth around a spot: its surface averaged over the field nearby.
+  // A mound's height around a spot: its surface averaged over the field nearby.
   function averaged(ground) {
     const edge = fieldWidth(view) / 2;
     const first = columnOf(-edge), last = columnOf(edge);
@@ -158,12 +158,17 @@ export function createBank(config, view) {
     p.sx = x;
   }
 
-  // Rule 3: the wind takes an exposed letter, unless higher ground shelters it.
-  const air = { x: 0, y: 0, z: 0, swirl: 0 };
-  function lifted(layer, p, wind) {
+  // Puts a resting letter at its place in the world, for the wind and the renderer.
+  function locate(p) {
     const s = scaleOf(p);
     p.x = p.sx / s;
     p.y = (view.height / 2 - p.h) / s;
+  }
+
+  // Rule 3: the wind takes an exposed letter, unless higher ground shelters it.
+  const air = { x: 0, y: 0, z: 0, swirl: 0 };
+  function lifted(layer, p, wind) {
+    locate(p);
     wind.sample(p.x, p.y, (p.d - 1) * Z_SCALE, air);
     const speed = Math.hypot(air.x, Math.min(air.y, 0));
     if (speed < LIFT) return false;
@@ -197,7 +202,7 @@ export function createBank(config, view) {
       if (!p.moving && p.vh === 0) raise(ground, p);    // only what has arrived holds others
     }
     layer.ground = ground;
-    layer.depthAt = averaged(ground);
+    layer.heightAt = averaged(ground);
   }
 
   // Returns the letters the wind has carried off.
@@ -207,7 +212,7 @@ export function createBank(config, view) {
     const ease = Math.exp(-dt / EASE), calm = Math.exp(-dt / BEAT);
     for (const layer of layers) {
       for (const p of layer.letters) {
-        const fill = layer.depthAt(p.sx) / ceilingOf(layer);
+        const fill = layer.heightAt(p.sx) / meltHeightOf(layer);
         p.h -= MELT * (0.5 + (2 * fill) ** 4) * dt;
       }
       support(layer, dt);
@@ -227,7 +232,7 @@ export function createBank(config, view) {
         }
         p.pitch = flat(p.pitch) + (p.pitch - flat(p.pitch)) * ease;
         p.yaw = flat(p.yaw) + (p.yaw - flat(p.yaw)) * ease;
-        if (!accumulation) p.fade -= dt / 1.2;
+        if (!accumulation) p.fade -= dt / FADE;
         const gone = p.fade <= 0 || p.h < -p.size;
         if (!gone) layer.letters[kept++] = p;    // keeps landing order, which is drawing order
       }
@@ -240,11 +245,7 @@ export function createBank(config, view) {
   function place() {
     const { depth } = config.values;
     return layers.map((layer, i) => {
-      for (const p of layer.letters) {
-        const s = scaleOf(p);
-        p.x = p.sx / s;
-        p.y = (view.height / 2 - p.h) / s;
-      }
+      layer.letters.forEach(locate);
       const behind = 1 + ((depth - 1) * (i + 0.5)) / layers.length;
       return { behind, letters: layer.letters };
     }).reverse();

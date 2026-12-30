@@ -24,7 +24,7 @@ function contrast(a, b) {
 const faced = (cos) => Math.sign(cos) * Math.pow(Math.abs(cos), FACE_BIAS);
 
 // Lowest opacity at which ink stays legible against every part of the sky.
-function legibleAlpha(sky, ink) {
+export function legibleAlpha(sky, ink) {
   const fg = rgb(ink);
   for (let alpha = 0.2; alpha < 1; alpha += 0.01) {
     const readable = sky.every((stop) => {

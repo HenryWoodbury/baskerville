@@ -6,6 +6,7 @@ import { fieldWidth, rand } from "./util.js";
 import { Z_SCALE } from "./wind.js";
 
 export const FALL = 36;          // still-air fall speed, world units a second
+export const FADE = 1.2;         // seconds for a letter to fade out
 const TAU = Math.PI * 2;
 const MEAN_SCALE = 1.6;          // typical on-screen magnification across depths
 
@@ -130,7 +131,7 @@ export function createFlurry(config, wind, view, bank) {
       const p = letters[i];
       const from = p.y;
       move(p, dt);
-      if (p.dying) p.fade -= dt / 1.2;
+      if (p.dying) p.fade -= dt / FADE;
       // Letters leave only by the bottom; one blown over the top falls back in.
       const gone = p.fade <= 0 || p.y > halfH(p.d) + margin();
       // A letter that settles leaves the sky for the bank.

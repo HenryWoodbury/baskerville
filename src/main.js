@@ -1,14 +1,11 @@
 import { createConfig, CURRENTS } from "./config.js";
 import { DEFAULT_FONT, loadFont, registerFonts } from "./fonts.js";
-import { createWind, Z_SCALE } from "./wind.js";
-import { createFlurry } from "./flurry.js";
+import { createWorld } from "./world.js";
 import { createRenderer } from "./render.js";
-import { createBank } from "./bank.js";
 import { createPanel } from "./panel.js";
 import { applyTheme, onSkyChange } from "./theme.js";
 import { blurAfterMouse, setupEye, setupSheets, toggleControls, toggleMood } from "./sheets.js";
 import { attachGestures } from "./gestures.js";
-import { fieldWidth } from "./util.js";
 
 const MAX_DT = 1 / 30;
 const PREWARM_SECONDS = 26;      // open mid-snowfall rather than on an empty sky
@@ -16,9 +13,8 @@ const PREWARM_SECONDS = 26;      // open mid-snowfall rather than on an empty sk
 const canvas = document.getElementById("sky");
 const config = createConfig(Object.fromEntries(new URLSearchParams(location.search)));
 const view = { width: 0, height: 0 };
-const wind = createWind(config);
-const bank = createBank(config, view);
-const flurry = createFlurry(config, wind, view, bank);
+const world = createWorld(config, view);
+const { bank, flurry } = world;
 const renderer = createRenderer(canvas, config, view);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const pauseButton = document.getElementById("pause-toggle");
@@ -50,20 +46,13 @@ function advance(dt) {
   if (!view.width || !view.height) return;
   clock += dt;
   direct();
-  const depth = config.values.depth;
-  const bounds = { halfW: fieldWidth(view) / 2, halfH: view.height / 2, depth: (depth - 1) * Z_SCALE };
-  wind.step(dt, bounds);
-  flurry.step(dt);
-  bank.step(dt, wind).forEach(flurry.adopt);
+  world.step(dt);
 }
 
 function applySettings(values, changed) {
   if (changed.has("theme")) {
     applyTheme(values.theme);
   }
-  if (changed.has("mix") || changed.has("capitals")) flurry.reletter();
-  if (changed.has("depth")) flurry.redepth();
-  if (changed.has("depth") || changed.has("minSize")) bank.refit();
   if (changed.has("font")) useFont();
   if (changed.has("showControls")) controlBar.hidden = !values.showControls;
   if (changed.has("showPause")) pauseButton.hidden = !values.showPause;

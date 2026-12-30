@@ -78,9 +78,7 @@ function checkRow(text) {
   label.className = "check";
   const box = Object.assign(document.createElement("input"), { type: "checkbox" });
   label.append(box, text);
-  label.addEventListener("click", (e) => {
-    if (e.detail) box.blur();    // after a mouse click, leave Space free to pause
-  });
+  blurAfterMouse(label, box);
   return [label, box];
 }
 

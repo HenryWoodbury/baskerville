@@ -228,11 +228,7 @@ body.tucked #controls button:not(#eye-toggle) { opacity: 0; visibility: hidden; 
   display: inline-block;
   padding: 5px 12px;
   border: 1px solid var(--ink);
-  background: none;
-  color: inherit;
-  font: inherit;
   text-decoration: none;
-  cursor: pointer;
 }
 .sheet .button:hover { text-decoration: underline; }
 .close {

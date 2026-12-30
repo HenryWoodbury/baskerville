@@ -6,7 +6,6 @@ export function applyTheme(choice) {
   const theme = resolveTheme(choice);
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.setProperty("--ink", THEMES[theme].ink);
-  return THEMES[theme];
 }
 
 // Calls back when the sky may have changed: device mode, or the sun moving on.

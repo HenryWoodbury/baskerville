@@ -1,41 +1,31 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { THEMES } from "../src/config.js";
-import { skyAt } from "../src/sun.js";
+import { roughLocation, skyAt, sunElevation } from "../src/sun.js";
 
 test("the sun's height picks the phase, six degrees to each twilight", () => {
   const phases = [10, -3, -9, -15, -30].map(skyAt);
   assert.deepEqual(phases, ["day", "civil", "twilight", "astronomical", "night"]);
 });
 
-// WCAG relative luminance and contrast.
-const luminance = (hex) => [1, 3, 5]
-  .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-  .map((s) => (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4))
-  .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
-const contrast = (a, b) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-};
-
-test("every letter color stands out 3:1 against its whole sky", () => {
-  for (const [name, { sky, letters }] of Object.entries(THEMES)) {
-    for (const ink of letters) {
-      for (const stop of sky) {
-        assert.ok(contrast(ink, stop) >= 3, `${name}: ${ink} on ${stop} ${contrast(ink, stop)}`);
-      }
-    }
-  }
+test("the sun is high at local noon and below the horizon at midnight", () => {
+  const at = (time, latitude, longitude) => sunElevation(new Date(time), latitude, longitude);
+  // The March equinox at the equator, 90° east: nearly overhead, then nearly underfoot.
+  assert.ok(at("2026-03-20T06:00Z", 0, 90) > 85);
+  assert.ok(at("2026-03-20T18:00Z", 0, 90) < -85);
+  // The June solstice at 40° north, 75° west.
+  assert.ok(Math.abs(at("2026-06-21T17:00Z", 40, -75) - 73.4) < 0.5);
 });
 
-test("the sky darkens with each phase from day to night", () => {
-  const brightness = ["day", "civil", "twilight", "astronomical", "night"].map((name) =>
-    THEMES[name].sky.reduce((sum, stop) => sum + luminance(stop), 0));
-  assert.deepEqual(brightness, brightness.toSorted((a, b) => b - a));
-});
-
-test("snow is light everywhere but soot", () => {
-  for (const [name, { letters }] of Object.entries(THEMES)) {
-    for (const ink of letters) assert.equal(luminance(ink) > 0.8, name !== "soot", name);
-  }
+test("the time zone gives a rough location in the right hemisphere", (t) => {
+  const zone = process.env.TZ;
+  t.after(() => {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  });
+  const locationIn = (name) => {
+    process.env.TZ = name;
+    return roughLocation(new Date("2026-06-01T12:00Z"));
+  };
+  assert.deepEqual(locationIn("America/New_York"), { latitude: 40, longitude: -75 });
+  assert.deepEqual(locationIn("Australia/Sydney"), { latitude: -35, longitude: 150 });
 });

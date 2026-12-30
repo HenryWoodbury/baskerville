@@ -55,12 +55,12 @@ export function setupEye(eye) {
 // Opening from the panel's own button keeps a box nested in the panel.
 const openSheet = (id) => document.querySelector(`#panel [popovertarget="${id}"]`).click();
 
-// After a mouse click the button lets go of focus, leaving Space free to pause.
-export function blurAfterMouse(button) {
-  button.addEventListener("click", (e) => {
-    if (e.detail) button.blur();
+// After a mouse click, focus is let go, leaving Space free to pause.
+export function blurAfterMouse(target, focused = target) {
+  target.addEventListener("click", (e) => {
+    if (e.detail) focused.blur();
   });
-  return button;
+  return target;
 }
 
 // The footer of the panel and of each box. `current` names the box it sits in, if any.
