@@ -68,8 +68,9 @@ export function createFlurry(config, wind, view, bank) {
     const fall = FALL * v.fallSpeed * p.heft * (1 - 0.35 * sinPitch * sinPitch);
     const follow = 1 - Math.exp(-dt / p.drag);
     p.vx += (air.x + sinYaw * 22 * v.tumble - p.vx) * follow;
-    // Above the top edge the air can't lift, or updrafts would blow slow letters away.
-    const lift = p.y < -halfH(p.d) ? Math.max(air.y, 0) : air.y;
+    // Updrafts fade out from mid-view to the top edge, so letters don't collect along it.
+    const reach = Math.max(0, Math.min((p.y + halfH(p.d)) / halfH(p.d), 1));
+    const lift = air.y < 0 ? air.y * reach ** 2 : air.y;
     p.vy += (lift + fall - p.vy) * follow;
     p.vd += (air.z / Z_SCALE + sinPitch * 0.08 * v.tumble - p.vd) * follow;
 

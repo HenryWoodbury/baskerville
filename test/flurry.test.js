@@ -45,3 +45,17 @@ test("a new letter mix changes the letters already aloft", () => {
   config.set({ mix: { z: 1 }, capitals: 0 });
   assert.deepEqual([...new Set(letters.map((p) => p.glyph))], ["z"]);
 });
+
+test("a strong updraft doesn't hold letters along the top edge", () => {
+  const updraft = {
+    mean: 0,
+    sample: (x, y, z, out) => Object.assign(out, { x: 0, y: -200, z: 0, swirl: 0 }),
+  };
+  const config = createConfig({ accumulation: false });
+  const { flurry, step } = createWorld(config, view, updraft);
+  for (let i = 0; i < 60 * 30; i++) step(1 / 30);
+  const onScreen = (p) => (p.y * config.values.depth) / p.d + view.height / 2;
+  const atEdge = flurry.letters.filter((p) => Math.abs(onScreen(p)) < 20).length;
+  assert.ok(flurry.letters.length > 100, `${flurry.letters.length}`);
+  assert.ok(atEdge < flurry.letters.length * 0.05, `${atEdge} of ${flurry.letters.length}`);
+});
