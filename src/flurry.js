@@ -5,7 +5,7 @@ import { MIXES } from "./config.js";
 import { fieldWidth, rand } from "./util.js";
 import { Z_SCALE } from "./wind.js";
 
-const FALL = 36;                 // still-air fall speed, world units a second
+export const FALL = 36;          // still-air fall speed, world units a second
 const TAU = Math.PI * 2;
 const MEAN_SCALE = 1.6;          // typical on-screen magnification across depths
 
@@ -60,7 +60,6 @@ export function createFlurry(config, wind, view, bank) {
 
   function move(p, dt) {
     const v = config.values;
-    if (p.airborne > 0) p.airborne -= dt;
     wind.sample(p.x, p.y, (p.d - 1) * Z_SCALE, air);
 
     // A tilted letter glides sideways and sinks more slowly.

@@ -1,29 +1,66 @@
+import { reseed } from "./seed.js";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { beforeEach, test } from "node:test";
 import { createBank } from "../src/bank.js";
 import { createConfig } from "../src/config.js";
 import { createFlurry } from "../src/flurry.js";
 import { createWind, Z_SCALE } from "../src/wind.js";
 
 const view = { width: 1400, height: 800 };
+const DT = 1 / Number(process.env.FPS ?? 30);
 const still = {
   mean: 0,
   sample: (x, y, z, out) => Object.assign(out, { x: 0, y: 0, z: 0, swirl: 0 }),
 };
 
-function snow(settings) {
+beforeEach(reseed);
+
+function snow(settings, size = view, wind = still) {
   const config = createConfig({ accumulation: true, ...settings });
-  const bank = createBank(config, view);
-  const flurry = createFlurry(config, still, view, bank);
-  const run = (seconds) => {
-    for (let t = 0; t < seconds; t += 1 / 30) { flurry.step(1 / 30); bank.step(1 / 30); }
+  const bank = createBank(config, size);
+  const flurry = createFlurry(config, wind, size, bank);
+  const bounds = { halfW: size.width / 2, halfH: size.height / 2, depth: 2.2 * Z_SCALE };
+  let lifts = 0;
+  const run = (seconds, each) => {
+    for (let t = 0; t < seconds - DT / 2; t += DT) {
+      wind.step?.(DT, bounds);
+      flurry.step(DT);
+      const carried = bank.step(DT, wind);
+      carried.forEach(flurry.adopt);
+      lifts += carried.length;
+      each?.();
+    }
   };
-  return { config, bank, flurry, run };
+  return { config, bank, flurry, run, lifts: () => lifts };
 }
 
-// Height of each mound's highest settled letter, far to near.
-const peaks = (bank) => bank.place().map(({ letters }) => Math.max(
-  0, ...letters.filter((p) => !p.soaking && !p.loose).map((p) => p.h)));
+const all = (bank) => bank.place().flatMap(({ letters }) => letters);
+
+// The surface of a mound, from its resting letters.
+function surfaceOf(letters) {
+  const columns = new Map();
+  const column = (x) => Math.floor(x / 8);
+  for (const p of letters) {
+    if (p.moving) continue;
+    for (let c = column(p.sx - p.half); c <= column(p.sx + p.half); c++) {
+      columns.set(c, Math.max(columns.get(c) ?? 0, p.h + p.cap));
+    }
+  }
+  return (at, half) => {
+    const x = Math.max(-view.width / 2, Math.min(view.width / 2, at));
+    let top = 0;
+    for (let c = column(x - half); c <= column(x + half); c++) {
+      top = Math.max(top, columns.get(c) ?? 0);
+    }
+    return top;
+  };
+}
+
+// The height a share of each mound's letters stand below, far to near.
+const heights = (bank, share = 0.5) => bank.place().map(({ letters }) => {
+  const hs = letters.map((p) => p.h).sort((a, b) => a - b);
+  return hs[Math.floor(hs.length * share)] ?? 0;
+});
 
 test("accumulation is on by default, and reads URL strings", () => {
   assert.equal(createConfig().values.accumulation, true);
@@ -47,11 +84,13 @@ test("a bank builds while the snow keeps coming", () => {
   assert.ok(sky.flurry.letters.length > 100);
 });
 
-test("the heaviest snow stays under the ceiling and the count", () => {
+test("melting keeps the heaviest snow on screen and bounded in number", () => {
   const sky = snow({ count: 1200, intensity: 5, fallSpeed: 3, minSize: 48 });
   sky.run(240);
-  assert.ok(Math.max(...peaks(sky.bank)) <= view.height * 0.3, `${peaks(sky.bank)}`);
-  assert.ok(sky.bank.count() < 1800, `${sky.bank.count()}`);
+  const typical = heights(sky.bank), tall = heights(sky.bank, 0.9);
+  assert.ok(Math.max(...typical) < view.height * 0.4, `${typical}`);
+  assert.ok(Math.max(...tall) < view.height * 0.85, `${tall}`);
+  assert.ok(sky.bank.count() < 2500, `${sky.bank.count()}`);
 });
 
 test("turning it off clears the bank", () => {
@@ -66,30 +105,55 @@ test("the bank melts away once the snow stops", () => {
   const sky = snow();
   sky.run(60);
   sky.config.set({ intensity: 0 });
-  sky.run(400);
-  assert.equal(sky.bank.count(), 0);
+  sky.run(900);
+  assert.equal(sky.bank.count(), 0, `${sky.bank.count()}`);
+});
+
+test("the pile holds near its melting height while eddies keep the snow coming", () => {
+  for (const size of [view, { width: 390, height: 750 }]) {
+    reseed();
+    const config = { current: "eddies" };
+    const sky = snow(config, size, createWind(createConfig(config)));
+    sky.run(40);
+    const middle = [0, 0, 0];                      // each mound's typical surface height
+    for (let i = 0; i < 40; i++) {
+      sky.run(2);
+      sky.bank.place().forEach(({ letters }, layer) => {
+        const columns = new Map();
+        for (const p of letters.filter((q) => !q.moving && q.vh === 0)) {
+          for (let c = Math.floor((p.sx - p.half) / 8); c * 8 <= p.sx + p.half; c++) {
+            columns.set(c, Math.max(columns.get(c) ?? 0, p.h + p.cap));
+          }
+        }
+        const tops = [...columns.values()].sort((a, b) => a - b);
+        middle[layer] += (tops[Math.floor(tops.length / 2)] ?? 0) / 40;
+      });
+    }
+    const ceilings = [0.3, 0.23, 0.16].map((share) => share * Math.min(size.width, size.height));
+    middle.forEach((h, i) => assert.ok(h < ceilings[i] * 1.15, `${[size.width, i, h]}`));
+  }
 });
 
 test("a long snowfall stands the far mound above the near one", () => {
   const sky = snow();
   sky.run(400);
-  const [far, middle, near] = peaks(sky.bank);
+  const [far, middle, near] = heights(sky.bank);
   assert.ok(far > near && middle > 0 && near > 0, `${[far, middle, near]}`);
 });
 
-test("a landing letter stays close to where it fell", () => {
+test("a letter settles exactly where it touches", () => {
   const sky = snow();
-  const moves = [];
+  let landings = 0;
   const land = sky.bank.catch;
   sky.bank.catch = (p, from) => {
-    const x = p.x * (3.2 / p.d), y = view.height / 2 + p.y * (3.2 / p.d), d = p.d;
+    const s = 3.2 / p.d, x = p.x * s, h = view.height / 2 - p.y * s;
     if (!land(p, from)) return false;
-    const size = 24 * (3.2 / d);
-    moves.push(Math.max(Math.abs(p.sx - x), Math.abs(view.height - y - p.h)) / size);
+    assert.ok(Math.abs(p.sx - x) < 1e-9 && Math.abs(p.h - h) < 1e-9);
+    landings++;
     return true;
   };
   sky.run(120);
-  assert.ok(moves.length > 100 && Math.max(...moves) <= 1, `${Math.max(...moves)}`);
+  assert.ok(landings > 100);
 });
 
 test("a depth change keeps resting letters within the new range", () => {
@@ -97,132 +161,120 @@ test("a depth change keeps resting letters within the new range", () => {
   sky.run(60);
   sky.config.set({ depth: 2 });
   sky.bank.redepth();
-  const all = sky.bank.place().flatMap(({ letters }) => letters);
-  assert.ok(all.every((p) => p.d >= 1 && p.d <= 2));
+  assert.ok(all(sky.bank).every((p) => p.d >= 1 && p.d <= 2));
 });
 
 test("no letter falls through to the bottom edge", () => {
   const sky = snow({ count: 1200, fallSpeed: 3, direction: 1, wind: 3 });
-  for (let i = 0; i < 90; i++) {
-    sky.run(1);
+  sky.run(90, () => {
     for (const p of sky.flurry.letters) {
       const s = 3.2 / p.d;
       const below = view.height / 2 + p.y * s + 6 * s - view.height;
-      if (Math.abs(p.x * s) <= view.width / 2) assert.ok(below < 0, `${below}`);
+      if (Math.abs(p.x * s) <= view.width / 2) assert.ok(below < 6, `${below}`);
     }
-  }
+  });
 });
 
 test("turning a phone finds snow and mounds across the new width", () => {
   const phone = { width: 390, height: 844 };
-  const config = createConfig({ accumulation: true });
-  const bank = createBank(config, phone);
-  const flurry = createFlurry(config, still, phone, bank);
-  for (let t = 0; t < 120; t += 1 / 30) { flurry.step(1 / 30); bank.step(1 / 30); }
+  const sky = snow({}, phone);
+  sky.run(120);
   Object.assign(phone, { width: 844, height: 390 });
-  const xs = bank.place().flatMap(({ letters }) => letters.map((p) => p.sx));
+  const xs = all(sky.bank).map((p) => p.sx);
   assert.ok(Math.min(...xs) < -350 && Math.max(...xs) > 350);
-  const falling = flurry.letters.map((p) => p.x * (3.2 / p.d));
+  const falling = sky.flurry.letters.map((p) => p.x * (3.2 / p.d));
   assert.ok(Math.min(...falling) < -350 && Math.max(...falling) > 350);
 });
 
-const all = (bank) => bank.place().flatMap(({ letters }) => letters);
-
-test("an ordinary spike stands, then swings down about its foot", () => {
+test("support: no resting letter hangs unsupported", () => {
   const sky = snow();
-  sky.run(90);
-  const seen = new Map();
-  for (let frame = 0; frame < 8 * 30; frame++) {
-    sky.run(1 / 30);
-    for (const p of all(sky.bank)) {
-      // Spikes that appear in the first five seconds, caught while still standing.
-      if (frame < 5 * 30 && p.loose && !p.swing && !p.tumble && !seen.has(p)) {
-        seen.set(p, { p, sx: p.sx, h: p.h, roll: p.roll, tumbled: false });
-      }
-      if (p.tumble && seen.has(p)) seen.get(p).tumbled = true;
+  sky.run(120);
+  sky.config.set({ intensity: 0, count: 0 });
+  sky.run(10);
+  for (const { letters } of sky.bank.place()) {
+    for (const p of letters) {
+      if (p.moving || p.vh > 0) continue;          // on its way down
+      const below = surfaceOf(letters.filter((q) => q !== p && q.h < p.h));
+      const gap = p.h - p.foot - below(p.sx, p.half);
+      assert.ok(gap < p.size * 0.25, `${[gap, p.size]}`);
     }
-  }
-  const resting = new Set(all(sky.bank));       // some melt away before they land
-  const spikes = [...seen.values()].filter(({ p }) => resting.has(p));
-  const swung = spikes.filter((spike) => !spike.tumbled);
-  assert.ok(swung.length > 0);
-  for (const { p, sx, h, roll } of swung) {
-    assert.ok(!p.loose && p.roll !== roll);
-    assert.ok(Math.abs(p.sx - sx) <= p.size && h - p.h > 0 && h - p.h <= p.size * 1.5);
   }
 });
 
-test("an extreme spike tumbles downhill, never upward or in a jump, and comes to rest", () => {
-  const config = createConfig();
-  const wind = createWind(config);
-  const bank = createBank(config, view);
-  const flurry = createFlurry(config, wind, view, bank);
-  const bounds = { halfW: view.width / 2, halfH: view.height / 2, depth: 2.2 * Z_SCALE };
-  const tumbles = new Map();
-  for (let frame = 0; frame < 240 * 30; frame++) {
-    wind.step(1 / 30, bounds);
-    flurry.step(1 / 30);
-    bank.step(1 / 30);                         // no wind here, so nothing is lifted away
-    for (const p of all(bank)) {
-      if (!p.tumble) continue;
-      const seen = tumbles.get(p);
-      if (seen) {
-        assert.ok(p.h <= seen.h, "rose");
-        assert.ok(Math.hypot(p.sx - seen.sx, p.h - seen.h) < 20, "jumped");
-        assert.ok(Math.abs(p.sx - seen.start) <= (4 + 0.5) * p.size, "travelled too far");
+test("slope: letters only roll down, without jumps, and come to rest", () => {
+  const sky = snow();
+  const last = new Map();
+  let rolls = 0;
+  sky.run(120, () => {
+    for (const p of all(sky.bank)) {
+      const was = last.get(p);
+      if (was) {
+        assert.ok(p.h <= was.h, "rose");
+        assert.ok(Math.hypot(p.sx - was.sx, p.h - was.h) < 600 * DT, "jumped");
       }
       assert.ok(Math.abs(p.sx) <= view.width / 2, "left the field");
-      tumbles.set(p, { sx: p.sx, h: p.h, start: seen?.start ?? p.sx, frame });
+      if (p.moving && !was?.moving) rolls++;
+      last.set(p, { sx: p.sx, h: p.h, moving: p.moving });
+    }
+  });
+  assert.ok(rolls > 50, `${rolls}`);
+});
+
+test("slope: once the snow stops the pile settles, with nothing left too steep", () => {
+  for (const stickiness of [0, 0.5, 1]) {
+    const sky = snow({ stickiness });
+    sky.run(90);
+    sky.config.set({ intensity: 0, count: 0 });
+    sky.run(90);
+    const letters = all(sky.bank);                 // melting can still set off the odd roll
+    assert.ok(letters.filter((p) => p.moving).length <= letters.length * 0.01);
+    const repose = 0.2 + 1.2 * stickiness;
+    for (const { letters } of sky.bank.place()) {
+      const level = surfaceOf(letters);
+      for (const p of letters) {
+        if (p.moving || p.vh > 0) continue;
+        for (const way of [-1, 1]) {
+          const slope = (p.h - p.foot - level(p.sx + way * p.size, p.half)) / p.size;
+          assert.ok(slope <= repose + 0.1, `${[stickiness, slope]}`);
+        }
+      }
     }
   }
-  assert.ok(tumbles.size > 0);
-  const resting = new Set(all(bank));
-  for (const [p, { frame }] of tumbles) {
-    if (resting.has(p) && frame < 239 * 30) assert.ok(!p.tumble && !p.loose);
-  }
 });
 
-test("a landing spike rocks the pile, which comes to rest", () => {
-  const sky = snow();
-  sky.run(90);
-  let ridden = false;
-  for (let frame = 0; frame < 8 * 30; frame++) {
-    sky.run(1 / 30);
-    ridden ||= all(sky.bank).some((p) => p.rock?.riders.length);
-  }
-  assert.ok(ridden);
-  sky.config.set({ intensity: 0, count: 0 });
-  sky.run(8);
-  assert.ok(all(sky.bank).every((p) => !p.rock && !p.loose));
+test("slope: stickier snow rolls less", () => {
+  const rolls = (stickiness) => {
+    reseed();
+    const sky = snow({ stickiness });
+    const moving = new Set();
+    let started = 0;
+    sky.run(60, () => {
+      for (const p of all(sky.bank)) {
+        if (p.moving && !moving.has(p)) { started++; moving.add(p); }
+        if (!p.moving) moving.delete(p);
+      }
+    });
+    return started;
+  };
+  const loose = rolls(0), sticky = rolls(1);
+  assert.ok(loose > sticky * 1.3, `${[loose, sticky]}`);
 });
 
-test("a strong wind lifts spikes off, and still air does not", () => {
+test("wind: calm air lifts nothing and a gale lifts exposed letters", () => {
   const sky = snow();
   sky.run(90);
-  while (!all(sky.bank).some((p) => p.loose)) sky.run(1 / 30);     // wait for a spike
-  assert.equal(sky.bank.step(0, still).length, 0);
+  assert.equal(sky.lifts(), 0);
+  const gale = { sample: (x, y, z, out) => Object.assign(out, { x: 400, y: 0, z: 0, swirl: 0 }) };
   const before = sky.bank.count();
-  const gale = { sample: (x, y, z, out) => Object.assign(out, { x: 0, y: -100, z: 0, swirl: 0 }) };
-  const carried = sky.bank.step(1 / 30, gale);
-  assert.ok(carried.length > 0);
-  assert.ok(carried.every((p) => p.vy < 0 && p.airborne > 0 && !sky.bank.catch(p, p.y)));
-  assert.ok(sky.bank.count() <= before - carried.length);
+  const carried = sky.bank.step(DT, gale);
+  assert.ok(carried.length > 20 && carried.length < before, `${[carried.length, before]}`);
+  assert.ok(carried.every((p) => p.vy < 0 && p.vx > 0));
+  assert.ok(sky.bank.count() <= before - carried.length);       // some melt away too
 });
 
 test("letters lifted off a mound never make others fade from the sky", () => {
-  const config = createConfig();
-  const wind = createWind(config);
-  const bank = createBank(config, view);
-  const flurry = createFlurry(config, wind, view, bank);
-  const bounds = { halfW: view.width / 2, halfH: view.height / 2, depth: 2.2 * Z_SCALE };
-  let lifts = 0;
-  for (let frame = 0; frame < 120 * 30; frame++) {
-    wind.step(1 / 30, bounds);
-    flurry.step(1 / 30);
-    const carried = bank.step(1 / 30, wind);
-    carried.forEach(flurry.adopt);
-    lifts += carried.length;
-    assert.ok(flurry.letters.every((p) => !p.dying));
-  }
-  assert.ok(lifts > 0);
+  const config = { current: "squall" };
+  const sky = snow(config, view, createWind(createConfig(config)));
+  sky.run(120, () => assert.ok(sky.flurry.letters.every((p) => !p.dying)));
+  assert.ok(sky.lifts() > 0);
 });

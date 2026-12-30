@@ -27,11 +27,12 @@ node --test test/*.test.js
 ## Accumulation
 
 With “Accumulation” checked, as it is by default, a letter that reaches the bottom settles where
-it lands, on a mound at its depth: near, middle or far. Near mounds build quickly and stay low;
-far ones build slowly and stand higher behind them. A letter that would make a spike stands for a
-second, then crumbles: it swings down and knocks the letters under it, or, if it stands very high,
-breaks loose and tumbles downhill. A strong enough gust or eddy lifts it off the mound again. A
-mound packs down as it fills, then melts from below, faster once it is past half its height limit.
+it touches, on a mound at its depth: near, middle or far. Three rules move it after that. A letter
+with nothing under it falls. A letter standing too steeply above its neighbors rolls downhill
+until friction stops it; “Stickiness” sets how steep a slope it holds. A letter with nothing on
+top of it blows off in a strong enough wind, unless higher ground shelters it. A new letter clings
+for a second unless something hits it, and a landing jolts the letters around it. Mounds melt from
+below, much faster as they grow.
 
 ## Settings
 

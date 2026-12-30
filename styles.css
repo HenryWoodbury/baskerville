@@ -115,6 +115,7 @@ body.bare #panel-toggle { display: none; }
   cursor: pointer;
 }
 .check input { margin: 0; accent-color: var(--ink); }
+#panel .check + .row { margin-top: 10px; }
 
 #panel fieldset {
   border: 0;

@@ -68,6 +68,7 @@ export const SCHEMA = {
   farAlpha:  range("Letters", "Farthest opacity", 0.45, 0.2, 1, 0.01),
   theme:     choice("Appearance", "Sky", "clock", ["night", "day", "twilight", "clock", "soot", "system"]),
   accumulation: toggle("Appearance", "Accumulation", true),
+  stickiness:   range("Appearance", "Stickiness", 0.25, 0, 1, 0.05),
 };
 
 function coerce(key, value) {
