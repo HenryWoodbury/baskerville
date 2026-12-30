@@ -23,11 +23,11 @@ export function createPanel(root, button, config) {
       fields.set(key, { input: box });
       continue;
     }
-    const row = document.createElement("label");
+    const row = document.createElement("div");
     row.className = "row";
-    const name = document.createElement("span");
-    name.textContent = s.label;
-    let input, output;
+    const id = `set-${key}`;
+    const name = Object.assign(document.createElement("label"), { htmlFor: id, textContent: s.label });
+    let input, readout;
 
     if (s.type === "choice") {
       input = document.createElement("select");
@@ -36,14 +36,17 @@ export function createPanel(root, button, config) {
       input = document.createElement("input");
       input.type = "range";
       Object.assign(input, { min: s.min, max: s.max, step: s.step });
-      output = document.createElement("output");
+      // The slider speaks its own value.
+      readout = Object.assign(document.createElement("span"), { className: "value" });
+      readout.setAttribute("aria-hidden", "true");
     }
+    input.id = id;
     input.addEventListener(s.type === "range" ? "input" : "change", () => {
       config.set({ [key]: input.value });
     });
-    row.append(name, ...(output ? [output, input] : [input]));
+    row.append(name, ...(readout ? [readout, input] : [input]));
     groups.get(s.group).append(row);
-    fields.set(key, { input, output });
+    fields.set(key, { input, readout });
   }
 
   keepOpen(root, groups.get("Appearance"));
@@ -52,10 +55,10 @@ export function createPanel(root, button, config) {
   function sync(values, changed) {
     for (const key of changed) {
       if (!fields.has(key)) continue;
-      const { input, output } = fields.get(key);
+      const { input, readout } = fields.get(key);
       if (input.type === "checkbox") input.checked = values[key];
       else input.value = values[key];
-      if (output) output.value = values[key];
+      if (readout) readout.textContent = values[key];
     }
   }
 

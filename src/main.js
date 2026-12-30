@@ -6,7 +6,7 @@ import { createRenderer } from "./render.js";
 import { createBank } from "./bank.js";
 import { createPanel } from "./panel.js";
 import { applyTheme, onSkyChange } from "./theme.js";
-import { setupSheets, toggleControls } from "./sheets.js";
+import { blurAfterMouse, setupSheets, toggleControls } from "./sheets.js";
 import { attachGestures } from "./gestures.js";
 import { fieldWidth } from "./util.js";
 
@@ -21,10 +21,18 @@ const bank = createBank(config, view);
 const flurry = createFlurry(config, wind, view, bank);
 const renderer = createRenderer(canvas, config, view);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const pauseButton = document.getElementById("pause-toggle");
 
 let paused = false;
 let director = null;             // (seconds, settings) => patch, for algorithmic control
 let clock = 0;
+
+// The button shows and names what pressing it does next.
+function setPaused(on) {
+  paused = on;
+  pauseButton.toggleAttribute("data-paused", on);
+  pauseButton.setAttribute("aria-label", on ? "Resume" : "Pause");
+}
 
 // A failing director is dropped, so it can't freeze the snow.
 function direct() {
@@ -53,10 +61,8 @@ function applySettings(values, changed) {
     applyTheme(values.theme);
   }
   if (changed.has("mix") || changed.has("capitals")) flurry.reletter();
-  if (changed.has("depth")) {
-    flurry.redepth();
-    bank.redepth();
-  }
+  if (changed.has("depth")) flurry.redepth();
+  if (changed.has("depth") || changed.has("minSize")) bank.refit();
   if (changed.has("font")) useFont();
   if (["theme", "minSize", "depth"].some((k) => changed.has(k))) renderer.invalidate();
 }
@@ -83,6 +89,7 @@ async function start() {
   for (let t = 0; t < PREWARM_SECONDS; t += MAX_DT) advance(MAX_DT);
 
   attachGestures(canvas, config);
+  blurAfterMouse(pauseButton).addEventListener("click", () => setPaused(!paused));
   addEventListener("resize", renderer.resize);
   onSkyChange(() => {
     applyTheme(config.values.theme);
@@ -94,7 +101,7 @@ async function start() {
     // Space is left alone while focus is on a button, a checkbox, or inside Help or Credits.
     if (e.code === "Space" && !e.target.closest?.("button, .check, .sheet")) {
       e.preventDefault();
-      paused = !paused;
+      setPaused(!paused);
     }
   });
 

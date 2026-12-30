@@ -169,12 +169,43 @@ test("a letter settles exactly where it touches", () => {
   assert.ok(landings > 100);
 });
 
-test("a depth change keeps resting letters within the new range", () => {
+test("a depth change keeps each resting letter in its own mound", () => {
   const sky = snow();
   sky.run(60);
-  sky.config.set({ depth: 2 });
-  sky.bank.redepth();
-  assert.ok(all(sky.bank).every((p) => p.d >= 1 && p.d <= 2));
+  for (const depth of [2, 1, 3.2]) {
+    sky.config.set({ depth });
+    sky.bank.refit();
+    if (depth === 1) continue;
+    sky.bank.place().reverse().forEach(({ letters }, near) => {
+      for (const p of letters) {
+        const third = ((p.d - 1) / (depth - 1)) * 3;
+        assert.ok(third > near - 1e-9 && third < near + 1 + 1e-9, `${[depth, near, p.d]}`);
+      }
+    });
+  }
+});
+
+test("resting letters take on a new size or depth", () => {
+  const sky = snow();
+  sky.run(60);
+  for (const change of [{ minSize: 48 }, { depth: 5 }]) {
+    sky.config.set(change);
+    sky.bank.refit();
+    const { minSize, depth } = sky.config.values;
+    for (const p of all(sky.bank)) assert.ok(Math.abs(p.size - (minSize * depth) / p.d) < 1e-9);
+  }
+});
+
+test("a frame that takes no time changes nothing", () => {
+  const falling = (emptyFrame) => {
+    reseed();
+    const sky = snow();
+    sky.run(20);
+    if (emptyFrame) sky.flurry.step(0);
+    sky.run(20);
+    return sky.flurry.letters.map((p) => [p.x, p.y]);
+  };
+  assert.deepEqual(falling(true), falling(false));
 });
 
 test("no letter falls through to the bottom edge", () => {

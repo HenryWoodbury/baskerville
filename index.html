@@ -11,7 +11,17 @@
   <h1 class="offscreen">Baskerville</h1>
   <canvas id="sky" role="img" aria-label="Letters drifting down like snow"></canvas>
 
-  <button id="panel-toggle" type="button" popovertarget="panel">Mood</button>
+  <div id="controls">
+    <button id="pause-toggle" type="button" aria-label="Pause">
+      <svg class="pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+        <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>
+      </svg>
+      <svg class="play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+        <path d="M8 5v14l11-7z"/>
+      </svg>
+    </button>
+    <button id="panel-toggle" type="button" popovertarget="panel">Mood</button>
+  </div>
   <aside id="panel" popover aria-labelledby="mood-title">
     <header class="box-header">
       <h2 id="mood-title">Mood</h2>
@@ -40,9 +50,11 @@
     <div class="box-body">
       <h3>Keyboard</h3>
       <p><strong>H/h</strong> toggles control visibility.</p>
-      <p><strong>Accumulation</strong> lets letters build into near and far mounds that pack down and melt.</p>
-      <p><strong>Keep open</strong>, under Appearance in Mood, holds the panel open while you click or swipe elsewhere.</p>
-      <p><strong>Space</strong> toggles pause and restart.</p>
+      <p><strong>Space</strong> toggles pause and resume, as does the button beside Mood.</p>
+      <h3>Mood</h3>
+      <p><strong>Accumulation</strong> lets letters build into near and far mounds that shift and melt.</p>
+      <p><strong>Stickiness</strong> sets how steep a slope the letters in a mound can hold.</p>
+      <p><strong>Keep open</strong>, under Appearance, holds the panel open while you click or swipe elsewhere.</p>
       <h3>Gestures</h3>
       <p><strong>Swipe left or right</strong> to set the wind speed: the longer the swipe, the stronger. Hold still mid-swipe to calm it.</p>
       <p><strong>Swipe down</strong> to speed the fall.</p>

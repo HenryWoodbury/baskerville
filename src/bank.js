@@ -79,29 +79,34 @@ export function createBank(config, view) {
     return layers[Math.min(layers.length - 1, Math.floor(far * layers.length))];
   }
 
+  // A resting letter's measures, which follow its size on screen.
+  function measures(p, layer) {
+    const size = config.values.minSize * scaleOf(p);
+    const foot = size * 0.25;
+    return { size, half: size * 0.3, foot, cap: size * layer.loft - foot };
+  }
+
   // Takes a falling letter that has reached its mound; `from` is its last world y.
   function catchLetter(p, from) {
     if (!config.values.accumulation) return false;
     if (p.guest && p.y <= from) return false;       // a lifted letter lands on the way down
     const layer = layerAt(p.d);
     const s = scaleOf(p);
-    const size = config.values.minSize * s;
-    const half = size * 0.3, foot = size * 0.25;
     const sx = p.x * s;
     if (Math.abs(sx) > fieldWidth(view) / 2) return false;
     const h = view.height / 2 - p.y * s;
-    if (h - foot > level(layer.ground, sx, half)) return false;
+    const fit = measures(p, layer);
+    if (h - fit.foot > level(layer.ground, sx, fit.half)) return false;
 
     const impact = Math.min(2, Math.hypot(p.vx, p.vy) / (FALL * p.heft));
     for (const q of layer.letters) {
-      if (Math.abs(q.sx - sx) <= size && Math.abs(q.h - h) <= size) {
+      if (Math.abs(q.sx - sx) <= fit.size && Math.abs(q.h - h) <= fit.size) {
         q.jolt = Math.max(q.jolt, JOLT * impact);
         q.wait = 0;                               // a knock breaks its cling
       }
     }
-    const landed = Object.assign(p, {
-      sx, h, half, foot, size, cap: size * layer.loft - foot,
-      wait: BEAT, jolt: 0, moving: false, way: 0, v: 0, vh: 0, guest: false,
+    const landed = Object.assign(p, fit, {
+      sx, h, wait: BEAT, jolt: 0, moving: false, way: 0, v: 0, vh: 0, guest: false,
     });
     layer.letters.push(landed);
     return true;
@@ -170,12 +175,17 @@ export function createBank(config, view) {
     return true;
   }
 
-  // Moves resting letters into a new depth range, keeping their place in it.
-  function redepth() {
+  // Refits resting letters to a new depth range or letter size, each in its own mound.
+  function refit() {
     const next = config.values.depth;
-    for (const layer of layers) {
-      for (const p of layer.letters) p.d = range > 1 ? 1 + ((next - 1) * (p.d - 1)) / (range - 1) : 1;
-    }
+    layers.forEach((layer, i) => {
+      for (const p of layer.letters) {
+        // A flat range holds no places, so any depth in the mound's share will do.
+        const far = range > 1 ? (p.d - 1) / (range - 1) : (i + Math.random()) / layers.length;
+        p.d = 1 + (next - 1) * far;
+        Object.assign(p, measures(p, layer));
+      }
+    });
     range = next;
   }
 
@@ -240,5 +250,5 @@ export function createBank(config, view) {
     }).reverse();
   }
 
-  return { catch: catchLetter, step, place, count, redepth };
+  return { catch: catchLetter, step, place, count, refit };
 }

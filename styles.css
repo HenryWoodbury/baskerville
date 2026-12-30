@@ -55,21 +55,26 @@ html, body {
   -webkit-touch-callout: none;
 }
 
-#panel-toggle, #panel {
+#controls {
   position: fixed;
   right: 20px;
+  bottom: 20px;
+  display: flex;
+  gap: 8px;
+}
+
+#controls button, #panel {
   background: var(--veil);
   border: 1px solid var(--rule);
   color: var(--ink);
   font-family: inherit;
 }
 
-#panel-toggle {
-  bottom: 20px;
-  padding: 8px 18px;
-  font-size: 17px;
-  cursor: pointer;
-}
+#controls button { cursor: pointer; }
+#panel-toggle { padding: 8px 18px; font-size: 17px; }
+
+#pause-toggle { display: grid; place-items: center; width: 40px; padding: 0; }
+#pause-toggle:not([data-paused]) .play, #pause-toggle[data-paused] .pause { display: none; }
 
 /* The page title, for screen readers. */
 .offscreen { position: absolute; clip-path: inset(50%); white-space: nowrap; }
@@ -100,12 +105,13 @@ html, body {
 .box-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 20px; }
 
 #panel {
+  position: fixed;
   right: 20px;
   bottom: 76px;
   max-height: calc(100dvh - 112px);
 }
 
-body.bare #panel-toggle { display: none; }
+body.bare #controls { display: none; }
 
 #panel .check {
   display: flex;
@@ -144,7 +150,7 @@ body.bare #panel-toggle { display: none; }
   margin-bottom: 8px;
 }
 
-.row output { font-variant-numeric: tabular-nums; }
+.row .value { font-variant-numeric: tabular-nums; }
 .row input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--ink); }
 
 .row select {

@@ -100,6 +100,7 @@ export function createFlurry(config, wind, view, bank) {
   }
 
   function step(dt) {
+    if (dt <= 0) return;           // a first frame can take no time
     const { intensity, fallSpeed } = config.values;
     // `count` is for the letters in view; a field wider than the view holds more.
     const count = Math.round(config.values.count * (fieldWidth(view) / view.width));

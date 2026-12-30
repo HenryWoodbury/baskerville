@@ -8,7 +8,8 @@ A canvas game of letters falling like snow. So far it has the snow only.
 python3 -m http.server 8137
 ```
 
-Open <http://localhost:8137>. `H` toggles controls. `Space` toggles pause and restart.
+Open <http://localhost:8137>. `H` toggles controls. `Space`, or the button beside Mood, pauses and
+resumes.
 
 “Keep open”, under Appearance in the Mood panel, locks it open; closing the panel unlocks it.
 
