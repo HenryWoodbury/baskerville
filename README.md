@@ -8,8 +8,10 @@ A canvas game of letters falling like snow. So far it has the snow only.
 python3 -m http.server 8137
 ```
 
-Open <http://localhost:8137>. `H` toggles controls. `Space`, or the button beside Mood, pauses and
-resumes.
+Open <http://localhost:8137>. `H` toggles controls, and the eye button hides all of them but itself.
+`M` opens and closes the Mood panel. `Space`, or the button beside Mood, pauses and resumes.
+Under Appearance, “Show control buttons” adds or removes all the buttons, leaving the keys, and sets
+“Show play/pause button” to match. That box adds or removes the one button.
 
 “Keep open”, under Appearance in the Mood panel, locks it open; closing the panel unlocks it.
 

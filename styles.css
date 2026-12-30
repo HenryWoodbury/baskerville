@@ -61,7 +61,9 @@ html, body {
   bottom: 20px;
   display: flex;
   gap: 8px;
+  pointer-events: none;        /* only its buttons take the pointer */
 }
+#controls[hidden] { display: none; }
 
 #controls button, #panel {
   background: var(--veil);
@@ -70,10 +72,15 @@ html, body {
   font-family: inherit;
 }
 
-#controls button { cursor: pointer; }
+#controls button {
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 0.3s, visibility 0.3s, transform 0.3s;
+}
 #panel-toggle { padding: 8px 18px; font-size: 17px; }
 
-#pause-toggle { display: grid; place-items: center; width: 40px; padding: 0; }
+#eye-toggle, #pause-toggle { display: grid; place-items: center; width: 40px; padding: 0; }
+#pause-toggle[hidden] { display: none; }
 #pause-toggle:not([data-paused]) .play, #pause-toggle[data-paused] .pause { display: none; }
 
 /* The page title, for screen readers. */
@@ -112,6 +119,13 @@ html, body {
 }
 
 body.bare #controls { display: none; }
+#panel:focus-visible { outline: none; }  /* opening is signal enough */
+
+/* The eye slides to the right edge as the other buttons fade. */
+#eye-toggle { z-index: 1; }
+body.tucked #eye-toggle { transform: translateX(var(--travel)); }
+body.tucked #controls button:not(#eye-toggle) { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { #controls button { transition: none; } }
 
 #panel .check {
   display: flex;

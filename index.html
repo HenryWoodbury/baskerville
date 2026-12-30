@@ -12,6 +12,13 @@
   <canvas id="sky" role="img" aria-label="Letters drifting down like snow"></canvas>
 
   <div id="controls">
+    <button id="eye-toggle" type="button" aria-label="Hide controls">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+    </button>
     <button id="pause-toggle" type="button" aria-label="Pause">
       <svg class="pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
         <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>
@@ -22,7 +29,7 @@
     </button>
     <button id="panel-toggle" type="button" popovertarget="panel">Mood</button>
   </div>
-  <aside id="panel" popover aria-labelledby="mood-title">
+  <aside id="panel" popover tabindex="-1" aria-labelledby="mood-title">
     <header class="box-header">
       <h2 id="mood-title">Mood</h2>
       <button class="close" type="button" aria-label="Close" popovertarget="panel" popovertargetaction="hide">
@@ -49,11 +56,14 @@
     </header>
     <div class="box-body">
       <h3>Keyboard</h3>
-      <p><strong>H/h</strong> toggles control visibility.</p>
+      <p><strong>H/h</strong> toggles control visibility. The eye button toggles every control but itself.</p>
+      <p><strong>M/m</strong> opens and closes Mood.</p>
       <p><strong>Space</strong> toggles pause and resume, as does the button beside Mood.</p>
       <h3>Mood</h3>
-      <p><strong>Accumulation</strong> lets letters build into near and far mounds that shift and melt.</p>
+      <p><strong>Accumulation</strong> allows letters to settle and mound on the bottom of the view.</p>
       <p><strong>Stickiness</strong> sets how steep a slope the letters in a mound can hold.</p>
+      <p><strong>Show control buttons</strong>, under Appearance, adds or removes the buttons. Without them, M opens Mood.</p>
+      <p><strong>Show play/pause button</strong>, under Appearance, adds or removes that button. Space works either way.</p>
       <p><strong>Keep open</strong>, under Appearance, holds the panel open while you click or swipe elsewhere.</p>
       <h3>Gestures</h3>
       <p><strong>Swipe left or right</strong> to set the wind speed: the longer the swipe, the stronger. Hold still mid-swipe to calm it.</p>

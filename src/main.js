@@ -6,7 +6,7 @@ import { createRenderer } from "./render.js";
 import { createBank } from "./bank.js";
 import { createPanel } from "./panel.js";
 import { applyTheme, onSkyChange } from "./theme.js";
-import { blurAfterMouse, setupSheets, toggleControls } from "./sheets.js";
+import { blurAfterMouse, setupEye, setupSheets, toggleControls, toggleMood } from "./sheets.js";
 import { attachGestures } from "./gestures.js";
 import { fieldWidth } from "./util.js";
 
@@ -22,6 +22,7 @@ const flurry = createFlurry(config, wind, view, bank);
 const renderer = createRenderer(canvas, config, view);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const pauseButton = document.getElementById("pause-toggle");
+const controlBar = document.getElementById("controls");
 
 let paused = false;
 let director = null;             // (seconds, settings) => patch, for algorithmic control
@@ -64,6 +65,8 @@ function applySettings(values, changed) {
   if (changed.has("depth")) flurry.redepth();
   if (changed.has("depth") || changed.has("minSize")) bank.refit();
   if (changed.has("font")) useFont();
+  if (changed.has("showControls")) controlBar.hidden = !values.showControls;
+  if (changed.has("showPause")) pauseButton.hidden = !values.showPause;
   if (["theme", "minSize", "depth"].some((k) => changed.has(k))) renderer.invalidate();
 }
 
@@ -89,7 +92,10 @@ async function start() {
   for (let t = 0; t < PREWARM_SECONDS; t += MAX_DT) advance(MAX_DT);
 
   attachGestures(canvas, config);
+  controlBar.hidden = !config.values.showControls;
+  pauseButton.hidden = !config.values.showPause;
   blurAfterMouse(pauseButton).addEventListener("click", () => setPaused(!paused));
+  setupEye(document.getElementById("eye-toggle"));
   addEventListener("resize", renderer.resize);
   onSkyChange(() => {
     applyTheme(config.values.theme);
@@ -97,7 +103,8 @@ async function start() {
   });
   addEventListener("keydown", (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("select")) return;
-    if (e.key === "h" || e.key === "H") toggleControls();
+    if (e.key === "h" || e.key === "H") toggleControls("bare");
+    if (e.key === "m" || e.key === "M") toggleMood();
     // Space is left alone while focus is on a button, a checkbox, or inside Help or Credits.
     if (e.code === "Space" && !e.target.closest?.("button, .check, .sheet")) {
       e.preventDefault();

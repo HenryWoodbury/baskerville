@@ -1,7 +1,7 @@
 // Settings panel generated from the schema; it reads and writes only through config.
 
 import { SCHEMA } from "./config.js";
-import { blurAfterMouse, boxFooter } from "./sheets.js";
+import { blurAfterMouse, boxFooter, controlsHidden } from "./sheets.js";
 
 export function createPanel(root, button, config) {
   const body = root.querySelector(".box-body");
@@ -102,9 +102,9 @@ function keepOpen(root, group) {
     body.scrollTop = scrolled;
     if (focused) box.focus();
   });
-  // Closing the panel unlocks it; H only hides it for a while.
+  // Closing the panel unlocks it; hiding the controls only puts it away for a while.
   root.addEventListener("toggle", () => {
-    if (box.checked && !root.matches(":popover-open") && !document.body.classList.contains("bare")) {
+    if (box.checked && !root.matches(":popover-open") && !controlsHidden()) {
       lock(false);
     }
   });

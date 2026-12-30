@@ -1,5 +1,5 @@
-// The Help and Credits boxes, which open over the Mood panel.
-// The browser's popovers close them on Esc or a click elsewhere.
+// The Help and Credits boxes, which open over the Mood panel, and hiding the controls.
+// The browser's popovers close the boxes on Esc or a click elsewhere.
 
 import { cssFont } from "./fonts.js";
 
@@ -12,17 +12,44 @@ export function setupSheets() {
 
 let putAway = [];                // the boxes that were open when the controls were hidden
 
+export const controlsHidden = () => document.body.matches(".bare, .tucked");
+
+// "bare" hides every control, "tucked" all but the eye; returns whether `mode` is now on.
 // Hidden boxes are closed, so a click on the snow can't dismiss what you can't see.
-export function toggleControls() {
-  if (document.body.classList.toggle("bare")) {
+export function toggleControls(mode) {
+  const was = controlsHidden();
+  const on = document.body.classList.toggle(mode);
+  if (!was) {
     putAway = [...document.querySelectorAll("[popover]:popover-open")].map((box) => box.id);
     for (const id of putAway.toReversed()) document.getElementById(id).hidePopover();
-    return;
+  } else if (!controlsHidden()) {
+    for (const id of putAway) {
+      if (id === "panel") document.getElementById(id).showPopover();
+      else openSheet(id);
+    }
   }
-  for (const id of putAway) {
-    if (id === "panel") document.getElementById(id).showPopover();
-    else openSheet(id);
-  }
+  return on;
+}
+
+// Works the Mood button, unless `H` or the eye has hidden it; focus follows into the panel.
+export function toggleMood() {
+  // With the buttons switched off, `H` has nothing to hide, so M opens Mood regardless.
+  if (document.getElementById("controls").hidden) document.body.classList.remove("bare");
+  else if (controlsHidden()) return;
+  document.getElementById("panel-toggle").click();
+  const panel = document.getElementById("panel");
+  if (panel.matches(":popover-open")) panel.focus();
+}
+
+// The eye button hides the other controls and slides into their place.
+export function setupEye(eye) {
+  const bar = eye.parentElement;
+  new ResizeObserver(() => {
+    if (bar.offsetWidth) bar.style.setProperty("--travel", `${bar.offsetWidth - eye.offsetWidth}px`);
+  }).observe(bar);
+  blurAfterMouse(eye).addEventListener("click", () => {
+    eye.setAttribute("aria-label", toggleControls("tucked") ? "Show controls" : "Hide controls");
+  });
 }
 
 // Opening from the panel's own button keeps a box nested in the panel.

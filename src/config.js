@@ -53,6 +53,8 @@ export const SCHEMA = {
   intensity: range("Snow", "Density", 1, 0, 5, 0.1),
   fallSpeed: range("Snow", "Fall speed", 1, 0.2, 3, 0.05),
   tumble:    range("Snow", "Tumble", 0.45, 0, 1, 0.05),
+  accumulation: toggle("Snow", "Accumulation", true),
+  stickiness:   range("Snow", "Stickiness", 0.25, 0, 1, 0.05),
 
   current:   choice("Wind", "Current", "eddies", Object.keys(CURRENTS)),
   wind:      range("Wind", "Wind strength", 1, 0, 3, 0.05),
@@ -67,8 +69,8 @@ export const SCHEMA = {
   depth:     range("Letters", "Depth (nearest ÷ farthest)", 3.2, 1, 5, 0.1),
   farAlpha:  range("Letters", "Farthest opacity", 0.45, 0.2, 1, 0.01),
   theme:     choice("Appearance", "Sky", "clock", ["night", "day", "twilight", "clock", "soot", "system"]),
-  accumulation: toggle("Appearance", "Accumulation", true),
-  stickiness:   range("Appearance", "Stickiness", 0.25, 0, 1, 0.05),
+  showControls: toggle("Appearance", "Show control buttons", true),
+  showPause: toggle("Appearance", "Show play/pause button", true),
 };
 
 function coerce(key, value) {
@@ -112,6 +114,12 @@ export function createConfig(overrides = {}) {
         values[key] = value;
         changed.add(key);
       }
+    }
+    // The play/pause button follows the switch for all buttons, unless the patch names it.
+    if (changed.has("showControls") && !Object.hasOwn(patch, "showPause") &&
+      values.showPause !== values.showControls) {
+      values.showPause = values.showControls;
+      changed.add("showPause");
     }
     if (changed.size) listeners.forEach((fn) => fn(values, changed));
   }
