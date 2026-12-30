@@ -12,61 +12,41 @@
   <h1 class="offscreen">Baskerville</h1>
   <canvas id="sky" role="img" aria-label="Letters drifting down like snow"></canvas>
 
-  <div id="controls">
-    <button id="eye-toggle" type="button" aria-label="Hide controls">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/>
-        <circle cx="12" cy="12" r="3"/>
-      </svg>
-    </button>
-    <button id="pause-toggle" type="button" aria-label="Pause">
-      <svg class="pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-        <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>
-      </svg>
-      <svg class="play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-        <path d="M8 5v14l11-7z"/>
-      </svg>
-    </button>
-    <button id="panel-toggle" type="button" popovertarget="panel">Mood</button>
-  </div>
+  <button id="panel-toggle" type="button" popovertarget="panel" aria-label="Settings">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </svg>
+  </button>
   </main>
-  <div id="panel" popover role="dialog" tabindex="-1" aria-labelledby="mood-title">
+  <div id="panel" popover role="dialog" tabindex="-1" aria-labelledby="panel-title">
     <div class="box-header">
-      <h2 id="mood-title">Mood</h2>
-      <button class="close" type="button" aria-label="Close" popovertarget="panel" popovertargetaction="hide">
+      <h2 id="panel-title">Settings</h2>
+      <button id="pause-toggle" type="button" aria-label="Pause">
+        <svg class="pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+          <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>
+        </svg>
+        <svg class="play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+      </button>
+      <button type="button" aria-label="Close" popovertarget="panel" popovertargetaction="hide">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M18 6 6 18M6 6l12 12"/>
         </svg>
       </button>
     </div>
-    <div class="box-body"></div>
-  </div>
-  <p id="notice" role="alert" hidden></p>
-
-
-  <div id="help" class="sheet" popover role="dialog" aria-labelledby="help-title">
-    <div class="box-header">
-      <h2 id="help-title">Help</h2>
-      <button class="close" type="button" aria-label="Close" popovertarget="help" popovertargetaction="hide">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 6 6 18M6 6l12 12"/>
-        </svg>
-      </button>
-    </div>
-    <div class="box-body" tabindex="0">
+    <div id="settings" class="box-body" data-title="Settings"></div>
+    <div id="help" class="box-body reading" data-title="Help" tabindex="0">
       <h3>Keyboard</h3>
-      <p><strong>H/h</strong> toggles control visibility. The eye button toggles every control but itself.</p>
-      <p><strong>M/m</strong> opens and closes Mood.</p>
-      <p><strong>Space</strong> toggles pause and resume, as does the button beside Mood.</p>
-      <h3>Mood</h3>
+      <p><strong>H/h</strong> toggles control visibility.</p>
+      <p><strong>M/m</strong> opens and closes Settings.</p>
+      <p><strong>Space</strong> toggles pause and resume.</p>
+      <h3>Settings</h3>
       <p><strong>Accumulation</strong> allows letters to settle and mound on the bottom of the view.</p>
       <p><strong>Stickiness</strong> sets how steep a slope the letters in a mound can hold.</p>
-      <p><strong>Show control buttons</strong>, under Appearance, adds or removes the buttons. Without them, M opens Mood.</p>
-      <p><strong>Show play/pause button</strong>, under Appearance, adds or removes that button. Space works either way.</p>
-      <p><strong>Keyboard shortcuts</strong>, under Appearance, turns H and M on or off. Space always works. Either the buttons or the shortcuts stay on.</p>
       <p><strong>Keep open</strong>, under Appearance, holds the panel open while you click or swipe elsewhere.</p>
       <h3>Gestures</h3>
       <p><strong>Swipe left or right</strong> to set the wind speed: the longer the swipe, the stronger. Hold still mid-swipe to calm it.</p>
@@ -75,19 +55,7 @@
       <p><strong>Draw a circle</strong> in any direction to set the eddy size. 
         Keep circling to increase eddy size. Circle back to decrease.</p>
     </div>
-  </div>
-
-  <div id="credits" class="sheet" popover role="dialog" aria-labelledby="credits-title">
-    <div class="box-header">
-      <h2 id="credits-title">Credits</h2>
-      <button class="close" type="button" aria-label="Close" popovertarget="credits" popovertargetaction="hide">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 6 6 18M6 6l12 12"/>
-        </svg>
-      </button>
-    </div>
-    <div class="box-body">
+    <div id="credits" class="box-body reading" data-title="Credits">
         <p><a target="_blank" href="https://en.wikipedia.org/wiki/John_Baskerville">John Baskerville’s</a> eponymous
           typeface combines an elegance of form with unique peculiarities. Thus, it is
           highly suitable for this project.</p>
@@ -179,8 +147,11 @@
           <p>Concept inspired by Guillaume Apollinaire’s
             <a target="_blank" href="https://www.moma.org/interactives/exhibitions/2012/inventingabstraction/?work=17" lang="fr">“Il pleut”</a>.</p>
         </section>
+
+        <p class="copyright">&copy; <span class="year"></span> Henry Woodbury</p>
     </div>
   </div>
+  <p id="notice" role="alert" hidden></p>
 
   <script type="module" src="src/main.js"></script>
 </body>

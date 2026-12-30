@@ -55,77 +55,68 @@ html, body {
   -webkit-touch-callout: none;
 }
 
-#controls {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  display: flex;
-  gap: 8px;
-  pointer-events: none;        /* only its buttons take the pointer */
-}
-#controls[hidden] { display: none; }
-
-#controls button, #panel {
+#panel-toggle, #panel {
   background: var(--veil);
   border: 1px solid var(--rule);
   color: var(--ink);
   font-family: inherit;
 }
 
-#controls button {
+/* The eye button, which opens the panel. */
+#panel-toggle {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   cursor: pointer;
-  pointer-events: auto;
-  transition: opacity 0.3s, visibility 0.3s, transform 0.3s;
 }
-#panel-toggle { padding: 8px 18px; font-size: 17px; }
-
-#eye-toggle, #pause-toggle { display: grid; place-items: center; width: 40px; padding: 0; }
-#pause-toggle[hidden] { display: none; }
 #pause-toggle:not([data-paused]) .play, #pause-toggle[data-paused] .pause { display: none; }
 
 /* The page title, for screen readers. */
 .offscreen { position: absolute; clip-path: inset(50%); white-space: nowrap; }
 
-/* The Mood panel and the boxes opened from it share a size. */
-#panel, .sheet {
+/* One box with three views: the settings set its height, and the others fill it. */
+#panel {
+  position: fixed;
   inset: auto;
+  right: 20px;
+  bottom: 76px;
   margin: 0;
   width: min(360px, calc(100vw - 56px));
+  max-height: calc(100dvh - 112px);
   padding: 0;
   overflow: hidden;
-  color: var(--ink);
   font-size: 16px;
 }
 
-/* Only while open, so closed popovers stay hidden. */
-#panel:popover-open, .sheet:popover-open { display: flex; flex-direction: column; }
+/* Only while open, so a closed popover stays hidden. */
+#panel:popover-open { display: grid; grid-template: auto minmax(0, 1fr) auto / 100%; }
+#panel:has(.reading.current) { background: var(--sheet); }
 
 /* The title row and footer stay put while the body scrolls. */
 .box-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   padding: 4px 12px 4px 20px;
   border-bottom: 1px solid var(--rule);
 }
-.box-header h2 { margin: 0; font-size: 21px; font-weight: 400; font-style: italic; }
-.box-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 20px; }
-
-#panel {
-  position: fixed;
-  right: 20px;
-  bottom: 76px;
-  max-height: calc(100dvh - 112px);
+.box-header h2 { margin: 0 auto 0 0; font-size: 21px; font-weight: 400; font-style: italic; }
+.box-body {
+  grid-area: 2 / 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 20px;
 }
+.box-body:not(.current) { visibility: hidden; }
+.box-body:focus-visible { outline-offset: -2px; }
 
-body.bare #controls { display: none; }
+body.bare #panel-toggle { display: none; }
 #panel:focus-visible { outline: none; }  /* opening is signal enough */
-
-/* The eye slides to the right edge as the other buttons fade. */
-#eye-toggle { z-index: 1; }
-body.tucked #eye-toggle { transform: translateX(var(--travel)); }
-body.tucked #controls button:not(#eye-toggle) { opacity: 0; visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { #controls button { transition: none; } }
 
 #panel .check {
   display: flex;
@@ -188,6 +179,7 @@ body.tucked #controls button:not(#eye-toggle) { opacity: 0; visibility: hidden; 
   text-decoration: underline;
   cursor: pointer;
 }
+.box-footer [aria-current] { text-decoration: none; cursor: default; }
 
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
@@ -202,36 +194,28 @@ body.tucked #controls button:not(#eye-toggle) { opacity: 0; visibility: hidden; 
   border: 1px solid var(--rule);
 }
 
-/* Help and Credits, set slightly up and left of the panel. */
-.sheet {
-  position: fixed;
-  right: 36px;
-  bottom: 92px;
-  height: var(--box-height);
-  background: var(--sheet);
-  border: 1px solid var(--rule);
-  line-height: 1.45;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
-}
-.sheet h3 { margin: 16px 0 0; font-size: 19px; font-weight: 400; font-style: italic; }
-.sheet h4 { margin: 24px 0 0; }
-.sheet p { margin: 10px 0; }
-.sheet .box-body > p:first-child { margin-top: 0; }
-.sheet section { border-top: 1px solid var(--rule); margin-top: 16px; }
-.sheet a { color: inherit; text-underline-offset: 3px; }
-.sheet .links { display: flex; gap: 16px; }
-.sheet figure { margin: 10px 0; padding-left: 12px; border-left: 2px solid var(--rule); }
-.sheet blockquote { margin: 0; }
-.sheet blockquote p { margin: 0; font-style: italic; }
-.sheet figcaption { font-size: 14px; opacity: 0.8; }
-.sheet .button {
+/* Help and Credits. */
+.reading { contain: size; line-height: 1.45; }      /* adds nothing to the panel's height */
+.reading h3 { margin: 16px 0 0; font-size: 19px; font-weight: 400; font-style: italic; }
+.reading h4 { margin: 24px 0 0; }
+.reading p { margin: 10px 0; }
+.reading > p:first-child { margin-top: 0; }
+.reading section { border-top: 1px solid var(--rule); margin-top: 16px; }
+.reading .copyright { border-top: 1px solid var(--rule); margin: 16px 0 0; padding-top: 16px; }
+.reading a { color: inherit; text-underline-offset: 3px; }
+.reading .links { display: flex; gap: 16px; }
+.reading figure { margin: 10px 0; padding-left: 12px; border-left: 2px solid var(--rule); }
+.reading blockquote { margin: 0; }
+.reading blockquote p { margin: 0; font-style: italic; }
+.reading figcaption { font-size: 14px; opacity: 0.8; }
+.reading .button {
   display: inline-block;
   padding: 5px 12px;
   border: 1px solid var(--ink);
   text-decoration: none;
 }
-.sheet .button:hover { text-decoration: underline; }
-.close {
+.reading .button:hover { text-decoration: underline; }
+.box-header button {
   display: grid;
   place-items: center;
   width: 32px;
@@ -243,4 +227,4 @@ body.tucked #controls button:not(#eye-toggle) { opacity: 0; visibility: hidden; 
   opacity: 0.7;
   cursor: pointer;
 }
-.close:hover, .close:focus-visible { opacity: 1; }
+.box-header button:hover, .box-header button:focus-visible { opacity: 1; }

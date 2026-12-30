@@ -8,14 +8,11 @@ A canvas game of letters falling like snow. So far it has the snow only.
 python3 -m http.server 8137
 ```
 
-Open <http://localhost:8137>. `H` toggles controls, and the eye button hides all of them but itself.
-`M` opens and closes the Mood panel. `Space`, or the button beside Mood, pauses and resumes.
-Under Appearance, “Show control buttons” adds or removes all the buttons, leaving the keys, and sets
-“Show play/pause button” to match. That box adds or removes the one button.
-“Keyboard shortcuts” turns `H` and `M` on or off; `Space` always works. Either the buttons or the
-shortcuts stay on.
+Open <http://localhost:8137>. The eye button, or `M`, opens and closes the Settings panel. `Space`,
+or the button in the panel’s header, pauses and resumes. `H` hides and shows the controls.
+The panel’s footer switches between Settings, Help and Credits.
 
-“Keep open”, under Appearance in the Mood panel, locks it open; closing the panel unlocks it.
+“Keep open”, under Appearance in the Settings panel, locks it open; closing the panel unlocks it.
 
 Swiping the snow with a finger or mouse changes the weather:
 
@@ -44,7 +41,7 @@ below, much faster where they stand deep, so a drift wears down.
 Every setting is listed in `src/config.js`, with its range and default. Change them in any of
 three ways:
 
-- the **Mood** panel
+- the **Settings** panel
 - the URL: `?current=squall&count=600&theme=day`
 - code or the browser console:
 
@@ -79,7 +76,7 @@ The farthest letters are never smaller than 24px. Their opacity never drops belo
 
 Baskerville (Google's "Baskervville", the default), Libre Baskerville, Castoro and Cormorant
 Garamond, all from Google Fonts under the SIL Open Font License, self-hosted in `fonts/` beside
-their licenses. The makers are credited in the Credits box in `index.html`.
+their licenses. The makers are credited in the Credits view in `index.html`.
 Faces with a smaller x-height than the default are scaled up to match it.
 Bold text in the interface uses the Latin subset of Baskervville Bold.
 

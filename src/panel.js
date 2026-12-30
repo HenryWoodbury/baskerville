@@ -1,10 +1,10 @@
 // Settings panel generated from the schema; it reads and writes only through config.
 
 import { SCHEMA } from "./config.js";
-import { blurAfterMouse, boxFooter, controlsHidden } from "./sheets.js";
+import { blurAfterMouse, controlsHidden } from "./controls.js";
 
 export function createPanel(root, button, config) {
-  const body = root.querySelector(".box-body");
+  const body = root.querySelector("#settings");
   const fields = new Map();
   const groups = new Map();
 
@@ -50,7 +50,6 @@ export function createPanel(root, button, config) {
   }
 
   keepOpen(root, groups.get("Appearance"));
-  root.append(boxFooter());
 
   function sync(values, changed) {
     for (const key of changed) {
@@ -63,11 +62,6 @@ export function createPanel(root, button, config) {
   }
 
   blurAfterMouse(button);
-  // Help and Credits take the panel's size.
-  new ResizeObserver(() => {
-    if (!root.offsetHeight) return;
-    document.documentElement.style.setProperty("--box-height", `${root.offsetHeight}px`);
-  }).observe(root);
   config.subscribe(sync);
   sync(config.values, fields.keys());
 }

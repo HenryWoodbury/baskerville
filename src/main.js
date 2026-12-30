@@ -4,7 +4,7 @@ import { createWorld } from "./world.js";
 import { createRenderer } from "./render.js";
 import { createPanel } from "./panel.js";
 import { applyTheme, onSkyChange } from "./theme.js";
-import { blurAfterMouse, setupEye, setupSheets, toggleControls, toggleMood } from "./sheets.js";
+import { blurAfterMouse, setupViews, toggleControls, toggleSettings } from "./controls.js";
 import { attachGestures } from "./gestures.js";
 
 const MAX_DT = 1 / 30;
@@ -18,7 +18,6 @@ const { bank, flurry } = world;
 const renderer = createRenderer(canvas, config, view);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const pauseButton = document.getElementById("pause-toggle");
-const controlBar = document.getElementById("controls");
 
 let paused = false;
 let director = null;             // (seconds, settings) => patch, for algorithmic control
@@ -54,8 +53,6 @@ function applySettings(values, changed) {
     applyTheme(values.theme);
   }
   if (changed.has("font")) useFont();
-  if (changed.has("showControls")) controlBar.hidden = !values.showControls;
-  if (changed.has("showPause")) pauseButton.hidden = !values.showPause;
   if (["theme", "minSize", "depth"].some((k) => changed.has(k))) renderer.invalidate();
 }
 
@@ -71,7 +68,7 @@ async function useFont() {
 async function start() {
   applyTheme(config.values.theme); // first, so a startup error notice is readable
   registerFonts();
-  setupSheets();
+  setupViews(document.getElementById("panel"));
   // The default is also the fallback and size reference; without it, serif stands in.
   await loadFont(DEFAULT_FONT).catch(console.warn);
   renderer.resize();
@@ -81,10 +78,7 @@ async function start() {
   for (let t = 0; t < PREWARM_SECONDS; t += MAX_DT) advance(MAX_DT);
 
   attachGestures(canvas, config);
-  controlBar.hidden = !config.values.showControls;
-  pauseButton.hidden = !config.values.showPause;
   blurAfterMouse(pauseButton).addEventListener("click", () => setPaused(!paused));
-  setupEye(document.getElementById("eye-toggle"));
   addEventListener("resize", renderer.resize);
   onSkyChange(() => {
     applyTheme(config.values.theme);
@@ -92,12 +86,10 @@ async function start() {
   });
   addEventListener("keydown", (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("select")) return;
-    if (config.values.shortcuts) {
-      if (e.key === "h" || e.key === "H") toggleControls("bare");
-      if (e.key === "m" || e.key === "M") toggleMood();
-    }
-    // Space is left alone while focus is on a button, a checkbox, or inside Help or Credits.
-    if (e.code === "Space" && !e.target.closest?.("button, .check, .sheet")) {
+    if (e.key === "h" || e.key === "H") toggleControls();
+    if (e.key === "m" || e.key === "M") toggleSettings();
+    // Space is left alone while focus is on a button, a checkbox, or in Help or Credits.
+    if (e.code === "Space" && !e.target.closest?.("button, .check, .reading")) {
       e.preventDefault();
       setPaused(!paused);
     }
