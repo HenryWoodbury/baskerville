@@ -12,6 +12,8 @@ Open <http://localhost:8137>. `H` toggles controls, and the eye button hides all
 `M` opens and closes the Mood panel. `Space`, or the button beside Mood, pauses and resumes.
 Under Appearance, “Show control buttons” adds or removes all the buttons, leaving the keys, and sets
 “Show play/pause button” to match. That box adds or removes the one button.
+“Keyboard shortcuts” turns `H` and `M` on or off; `Space` always works. Either the buttons or the
+shortcuts stay on.
 
 “Keep open”, under Appearance in the Mood panel, locks it open; closing the panel unlocks it.
 

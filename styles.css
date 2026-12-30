@@ -49,7 +49,7 @@ html, body {
   width: 100vw;
   height: 100vh;
   height: 100dvh;
-  touch-action: none;          /* drags change the weather instead of scrolling */
+  touch-action: pinch-zoom;    /* one finger changes the weather, two still zoom */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -177,9 +177,10 @@ body.tucked #controls button:not(#eye-toggle) { opacity: 0; visibility: hidden; 
 
 .row select option { color: #111; background: #fff; }
 
-.box-footer { border-top: 1px solid var(--rule); padding: 10px 20px; }
+.box-footer { border-top: 1px solid var(--rule); padding: 5px 20px; }
 .box-footer button {
-  padding: 0;
+  margin: 0 -4px;              /* a taller, wider target in the same space */
+  padding: 5px 4px;
   border: 0;
   background: none;
   color: inherit;
@@ -219,9 +220,10 @@ body.tucked #controls button:not(#eye-toggle) { opacity: 0; visibility: hidden; 
 .sheet section { border-top: 1px solid var(--rule); margin-top: 16px; }
 .sheet a { color: inherit; text-underline-offset: 3px; }
 .sheet .links { display: flex; gap: 16px; }
-.sheet blockquote { margin: 10px 0; padding-left: 12px; border-left: 2px solid var(--rule); }
+.sheet figure { margin: 10px 0; padding-left: 12px; border-left: 2px solid var(--rule); }
+.sheet blockquote { margin: 0; }
 .sheet blockquote p { margin: 0; font-style: italic; }
-.sheet blockquote footer { font-size: 14px; opacity: 0.8; }
+.sheet figcaption { font-size: 14px; opacity: 0.8; }
 .sheet .button {
   display: inline-block;
   padding: 5px 12px;
@@ -246,4 +248,3 @@ body.tucked #controls button:not(#eye-toggle) { opacity: 0; visibility: hidden; 
   cursor: pointer;
 }
 .close:hover, .close:focus-visible { opacity: 1; }
-:root[data-theme="twilight"] .sheet blockquote footer { opacity: 1; }

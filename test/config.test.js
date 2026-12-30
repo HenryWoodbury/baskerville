@@ -4,6 +4,18 @@ import { createConfig } from "../src/config.js";
 
 const buttons = ({ values }) => [values.showControls, values.showPause];
 
+test("the buttons or the shortcuts always stay on", () => {
+  const open = ({ values }) => [values.showControls, values.shortcuts, values.showPause];
+  const config = createConfig();
+  config.set({ showControls: false });
+  config.set({ shortcuts: false });                     // the buttons come back
+  assert.deepEqual(open(config), [true, false, true]);
+  config.set({ showControls: false });                  // the shortcuts come back
+  assert.deepEqual(open(config), [false, true, false]);
+  const both = createConfig({ showControls: "false", shortcuts: "false" });
+  assert.deepEqual(open(both), [true, false, true]);
+});
+
 test("the play/pause button follows the switch for all the control buttons", () => {
   const config = createConfig();
   config.set({ showControls: false });

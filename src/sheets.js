@@ -65,7 +65,7 @@ export function blurAfterMouse(button) {
 
 // The footer of the panel and of each box. `current` names the box it sits in, if any.
 export function boxFooter(current) {
-  const footer = document.createElement("footer");
+  const footer = document.createElement("div");
   footer.className = "box-footer";
   const entry = (id, text) => {
     if (id !== current) return current ? swapButton(current, id, text) : openButton(id, text);

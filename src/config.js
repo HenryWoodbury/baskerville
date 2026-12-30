@@ -71,6 +71,7 @@ export const SCHEMA = {
   theme:     choice("Appearance", "Sky", "clock", ["night", "day", "twilight", "clock", "soot", "system"]),
   showControls: toggle("Appearance", "Show control buttons", true),
   showPause: toggle("Appearance", "Show play/pause button", true),
+  shortcuts: toggle("Appearance", "Keyboard shortcuts", true),      // H and M
 };
 
 function coerce(key, value) {
@@ -114,6 +115,12 @@ export function createConfig(overrides = {}) {
         values[key] = value;
         changed.add(key);
       }
+    }
+    // Buttons or shortcuts stay on, or nothing could open Mood.
+    if (!values.showControls && !values.shortcuts) {
+      const key = changed.has("shortcuts") ? "showControls" : "shortcuts";
+      values[key] = true;
+      changed.add(key);
     }
     // The play/pause button follows the switch for all buttons, unless the patch names it.
     if (changed.has("showControls") && !Object.hasOwn(patch, "showPause") &&

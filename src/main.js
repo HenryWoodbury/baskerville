@@ -103,8 +103,10 @@ async function start() {
   });
   addEventListener("keydown", (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("select")) return;
-    if (e.key === "h" || e.key === "H") toggleControls("bare");
-    if (e.key === "m" || e.key === "M") toggleMood();
+    if (config.values.shortcuts) {
+      if (e.key === "h" || e.key === "H") toggleControls("bare");
+      if (e.key === "m" || e.key === "M") toggleMood();
+    }
     // Space is left alone while focus is on a button, a checkbox, or inside Help or Credits.
     if (e.code === "Space" && !e.target.closest?.("button, .check, .sheet")) {
       e.preventDefault();
