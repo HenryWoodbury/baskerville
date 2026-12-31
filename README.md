@@ -10,6 +10,7 @@ python3 -m http.server 8137
 
 Open <http://localhost:8137>. The eye button, or `M`, opens and closes the Settings panel. `Space`,
 or the button in the panel’s header, pauses and resumes. `H` hides and shows the controls.
+The restart button in the panel’s header begins the snowfall again from an empty sky.
 The panel’s footer switches between Settings, Help and Credits.
 
 “Keep open”, under Appearance in the Settings panel, locks it open; closing the panel unlocks it.

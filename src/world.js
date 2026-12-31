@@ -30,5 +30,11 @@ export function createWorld(config, view, wind = createWind(config)) {
     return carried;
   }
 
-  return { bank, flurry, step };
+  // Back to the first moment of the snowfall: an empty sky over bare ground.
+  function restart() {
+    flurry.clear();
+    bank.clear();
+  }
+
+  return { bank, flurry, step, restart };
 }

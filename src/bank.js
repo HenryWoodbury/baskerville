@@ -241,6 +241,11 @@ export function createBank(config, view) {
     return carried;
   }
 
+  // Empties the mounds.
+  function clear() {
+    for (const layer of layers) Object.assign(layer, { letters: [], ground: new Map(), heightAt: () => 0 });
+  }
+
   // Sets world positions and returns mounds far to near; `behind` orders falling letters.
   function place() {
     const { depth } = config.values;
@@ -251,5 +256,5 @@ export function createBank(config, view) {
     }).reverse();
   }
 
-  return { catch: catchLetter, step, place, count, refit };
+  return { catch: catchLetter, step, place, count, refit, clear };
 }

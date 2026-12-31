@@ -98,6 +98,15 @@ test("higher ground upwind shelters a letter from the wind", () => {
   assert.ok(carried.includes(top) && carried.includes(upwind) && !carried.includes(lee));
 });
 
+test("clearing the mounds leaves bare ground", () => {
+  const { bank } = pile([0, 6], [0, 20.4]);
+  bank.step(DT, still);                                      // the pile now holds things up
+  bank.clear();
+  assert.equal(bank.count(), 0);
+  assert.equal(bank.catch(letter(0, 20.4)), false);          // nothing there to land on
+  assert.ok(bank.catch(letter(0, 6)));
+});
+
 test("a lifted letter lands only on its way down", () => {
   const bank = createBank(createConfig(), view);
   const lifted = { ...letter(0, 6), guest: true };

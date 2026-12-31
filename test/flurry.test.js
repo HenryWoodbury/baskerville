@@ -59,3 +59,19 @@ test("a strong updraft doesn't hold letters along the top edge", () => {
   assert.ok(flurry.letters.length > 100, `${flurry.letters.length}`);
   assert.ok(atEdge < flurry.letters.length * 0.05, `${atEdge} of ${flurry.letters.length}`);
 });
+
+test("a restart begins the snowfall again, from the top of an empty sky", () => {
+  const config = createConfig();
+  const { bank, flurry, step, restart } = createWorld(config, view, still);
+  const run = (seconds) => {
+    for (let i = 0; i < seconds * 30; i++) step(1 / 30);
+  };
+  run(40);
+  assert.ok(flurry.letters.length > 100 && bank.count() > 100);
+  restart();
+  assert.equal(flurry.letters.length + bank.count(), 0);
+  run(3);
+  // The first letters are arriving at an ordinary pace, all still in the upper half.
+  assert.ok(flurry.letters.length > 0 && flurry.letters.length < 100, `${flurry.letters.length}`);
+  assert.ok(flurry.letters.every((p) => p.y < 0));
+});

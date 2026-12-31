@@ -151,6 +151,11 @@ export function createFlurry(config, wind, view, bank) {
     letters,
     step,
     adopt: (p) => letters.push(Object.assign(p, { guest: true })),
+    // Empties the sky; arrivals start over at the pace of a fresh snowfall.
+    clear() {
+      letters.length = 0;
+      owed = departures = 0;
+    },
     reletter() { setMix(); for (const p of letters) p.glyph = pickGlyph(); },
     // Move letters into a new depth range without shifting them on screen.
     redepth() {

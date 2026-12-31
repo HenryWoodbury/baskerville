@@ -79,6 +79,10 @@ async function start() {
 
   attachGestures(canvas, config);
   blurAfterMouse(pauseButton).addEventListener("click", () => setPaused(!paused));
+  blurAfterMouse(document.getElementById("restart")).addEventListener("click", () => {
+    world.restart();
+    setPaused(false);          // a paused empty sky would stay empty
+  });
   addEventListener("resize", renderer.resize);
   onSkyChange(() => {
     applyTheme(config.values.theme);
