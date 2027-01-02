@@ -2,7 +2,7 @@
 
 import { SCHEMA } from "./config.js";
 import { blurAfterMouse, controlsHidden } from "./controls.js";
-import { LISTS } from "./fonts.js";
+import { isIcon, PICKS } from "./fonts.js";
 
 export function createPanel(root, button, config) {
   const body = root.querySelector("#settings");
@@ -32,7 +32,7 @@ export function createPanel(root, button, config) {
 
     if (s.type === "choice") {
       input = document.createElement("select");
-      for (const o of s.options ?? []) input.add(new Option(o, o));
+      for (const o of s.options) input.add(new Option(o, o));
     } else {
       input = document.createElement("input");
       input.type = "range";
@@ -52,22 +52,23 @@ export function createPanel(root, button, config) {
 
   keepOpen(root, groups.get("Appearance"));
 
-  const family = fields.get("family").input, font = fields.get("font").input;
-  const fontKeys = ["family", "font", ...Object.values(LISTS)];
+  // Typeface names what each family stands for; the value behind a name is its family.
+  const typeface = fields.get("family").input;
 
-  // The Font choices follow the family; with Mix as the family there is nothing to pick.
-  function offerFonts(values) {
-    const names = values.family === "Mix" ? [] : [...values[LISTS[values.family]], "Mix"];
-    font.replaceChildren(...names.map((name) => new Option(name, name)));
-    font.value = values.font;
-    font.parentElement.hidden = !names.length;
-    family.querySelector('option[value="Custom"]').disabled = !values.customFonts.length;
+  function offerTypefaces(values) {
+    const offered = Object.entries(PICKS).filter(([, key]) => values[key]);  // Custom may be empty
+    const options = offered.map(([family, key]) => {
+      const name = values[key];
+      return new Option(isIcon(name) ? `${family} ${name}` : name, family);
+    });
+    typeface.replaceChildren(...options, new Option("Mix"));
+    typeface.value = values.family;
   }
 
   function sync(values, changed) {
-    if (fontKeys.some((key) => changed.has(key))) offerFonts(values);
+    if (Object.values(PICKS).some((key) => changed.has(key))) offerTypefaces(values);
     for (const key of changed) {
-      if (key === "font" || !fields.has(key)) continue;
+      if (!fields.has(key)) continue;
       const { input, readout } = fields.get(key);
       if (input.type === "checkbox") input.checked = values[key];
       else input.value = values[key];
@@ -80,11 +81,11 @@ export function createPanel(root, button, config) {
   sync(config.values, new Set(Object.keys(config.values)));
 }
 
-// A labeled checkbox.
-export function checkRow(text) {
+// A labeled checkbox, or radio button.
+export function checkRow(text, type = "checkbox") {
   const label = document.createElement("label");
   label.className = "check";
-  const box = Object.assign(document.createElement("input"), { type: "checkbox" });
+  const box = Object.assign(document.createElement("input"), { type });
   label.append(box, text);
   blurAfterMouse(label, box);
   return [label, box];

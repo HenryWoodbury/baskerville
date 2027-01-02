@@ -37,41 +37,39 @@ test("a custom letter mix keeps its usable weights", (t) => {
   assert.equal(changes, 1);
 });
 
-const choice = ({ values }) => [values.family, values.font];
+const choice = ({ values }) => [values.family, ...facesInUse(values)];
 
-test("the font follows the family, and a named font brings its family", () => {
+test("each family stands for one typeface, picked apart from the family", () => {
   const config = createConfig();
   assert.deepEqual(choice(config), ["Serif", "Baskerville"]);
   config.set({ family: "Sans" });
   assert.deepEqual(choice(config), ["Sans", "Jost"]);
-  config.set({ font: "Castoro" });
+  config.set({ serifFont: "Castoro" });            // another family's typeface waits its turn
+  assert.deepEqual(choice(config), ["Sans", "Jost"]);
+  config.set({ family: "Serif" });
   assert.deepEqual(choice(config), ["Serif", "Castoro"]);
-  config.set({ font: "Mix" });
-  assert.deepEqual(choice(config), ["Serif", "Mix"]);
-  assert.deepEqual(facesInUse(config.values), ["Baskerville", "Castoro", "Cormorant Garamond"]);
-  config.set({ family: "Mix" });
-  assert.equal(facesInUse(config.values).length, 11);
-  config.set({ family: "System" });                     // leaving Mix picks one font
-  assert.deepEqual(choice(config), ["System", "Roboto Mono"]);
-  assert.deepEqual(choice(createConfig({ font: "Jost" })), ["Sans", "Jost"]);
-  assert.deepEqual(choice(createConfig({ font: "Mix", family: "Icons" })), ["Icons", "Mix"]);
+  config.set({ family: "Material Icons" });
+  assert.deepEqual(choice(config), ["Material Icons", "Rounded"]);
+  config.set({ family: "Mix" });                   // an empty Custom takes no share
+  assert.deepEqual(choice(config), ["Mix", "Castoro", "Jost", "Roboto Mono", "Rounded"]);
+  config.set({ customFonts: "Lobster" });
+  assert.deepEqual(facesInUse(config.values).at(-1), "Lobster");
 });
 
-test("a family keeps at least one font, and naming an unticked one ticks it", () => {
-  const config = createConfig({ sansFonts: "Noto Sans,Nonsense", family: "Sans" });
-  assert.deepEqual(config.values.sansFonts, ["Noto Sans"]);
-  assert.deepEqual(choice(config), ["Sans", "Noto Sans"]);
-  config.set({ font: "Jost" });
-  assert.deepEqual(config.values.sansFonts, ["Jost", "Noto Sans"]);
-  config.set({ sansFonts: ["Source Sans 3"] });         // the font in use is unticked
-  assert.deepEqual(choice(config), ["Sans", "Source Sans 3"]);
-});
-
-test("unknown fonts and unusable lists are ignored", (t) => {
+test("unknown typefaces and unusable lists are ignored", (t) => {
   t.mock.method(console, "warn", () => {});
   const config = createConfig();
-  config.set({ font: "Comic", serifFonts: [], sansFonts: 3 });
+  config.set({ serifFont: "Jost", sansFont: "Comic", customFont: "Lobster", customFonts: 3 });
   assert.deepEqual(config.get(), createConfig().get());
+});
+
+test("a refused setting is warned about once, and handing back settings never", (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const config = createConfig();
+  config.set(config.get());                      // a drive() function may return them all
+  assert.equal(warn.mock.callCount(), 0);
+  for (let i = 0; i < 3; i++) config.set({ family: "Custom", customFont: "Lobster" });
+  assert.equal(warn.mock.callCount(), 2);
 });
 
 test("the Custom family needs a font, and falls back when emptied", (t) => {
@@ -79,12 +77,22 @@ test("the Custom family needs a font, and falls back when emptied", (t) => {
   const config = createConfig();
   config.set({ family: "Custom" });
   assert.deepEqual(choice(config), ["Serif", "Baskerville"]);
-  config.set({ customFonts: ["Lobster", "Lobster", "Jost", "bad<name>", "Mix"] });
+  // Built-in fonts are refused under either of their names.
+  config.set({ customFonts: ["Lobster", "Lobster", "Jost", "Baskervville", "bad<name>"] });
   assert.deepEqual(config.values.customFonts, ["Lobster"]);
   config.set({ family: "Custom" });
   assert.deepEqual(choice(config), ["Custom", "Lobster"]);
   config.set({ customFonts: [] });
   assert.deepEqual(choice(config), ["Serif", "Baskerville"]);
-  const url = createConfig({ customFonts: "Lobster,Pacifico", font: "Pacifico" });
-  assert.deepEqual(choice(url), ["Custom", "Pacifico"]);
+});
+
+test("Custom's typeface stays among the custom fonts", () => {
+  // A URL may name the typeface before the list.
+  const url = { family: "Custom", customFont: "Pacifico", customFonts: "Lobster,Pacifico" };
+  const config = createConfig(url);
+  assert.deepEqual(choice(config), ["Custom", "Pacifico"]);
+  config.set({ customFonts: ["Caveat", "Pacifico"] });       // the one in use stays
+  assert.deepEqual(choice(config), ["Custom", "Pacifico"]);
+  config.set({ customFonts: ["Caveat"] });
+  assert.deepEqual(choice(config), ["Custom", "Caveat"]);
 });

@@ -8,6 +8,8 @@ test("a Google Fonts page link names its family", () => {
     "https://fonts.google.com/specimen/Lobster": "Lobster",
     " fonts.google.com/specimen/Open+Sans?query=open ": "Open Sans",
     "https://fonts.google.com/noto/specimen/Noto+Serif+JP/": "Noto Serif JP",
+    "https://fonts.google.com/specimen/Lobster/about": "Lobster",
+    "https://fonts.google.com/noto/specimen/Noto+Sans+JP/glyphs": "Noto Sans JP",
   };
   for (const [link, name] of Object.entries(named)) assert.equal(fontFromLink(link), name, link);
 });
@@ -21,11 +23,13 @@ test("other links and odd names are refused", () => {
   ]) assert.equal(fontFromLink(link), null, link);
 });
 
-test("every preset belongs to one family and has its files", () => {
+test("every preset belongs to one family and ships with its license", () => {
   assert.deepEqual(Object.values(FAMILIES).flat(), Object.keys(FONTS));
   for (const { file, icons } of Object.values(FONTS)) {
-    for (const part of icons ? ["icons"] : ["latin", "latin-ext"]) {
-      const url = new URL(`../fonts/${file}-${part}.woff2`, import.meta.url);
+    const parts = icons ? ["icons"] : ["latin", "latin-ext"];
+    const license = icons ? "LICENSE-material-symbols.txt" : `OFL-${file}.txt`;
+    for (const name of [...parts.map((part) => `${file}-${part}.woff2`), license]) {
+      const url = new URL(`../fonts/${name}`, import.meta.url);
       assert.ok(existsSync(url), url.pathname);
     }
   }

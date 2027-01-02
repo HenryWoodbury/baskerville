@@ -102,12 +102,18 @@ export function createRenderer(canvas, config, view) {
     const g = c.getContext("2d");
     g.font = cssFont(face, size);
     g.fillStyle = inks[shade];
-    // Center the inked shape, so each letter turns about its own middle.
     const m = g.measureText(glyph);
+    const wide = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+    const tall = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    // A flourish too big for the box shrinks to fit, since bigger boxes cost memory.
+    const fit = Math.min(1, box / Math.max(wide, tall));
+    g.translate(box / 2, box / 2);
+    g.scale(fit, fit);
+    // Center the inked shape, so each letter turns about its own middle.
     g.fillText(
       glyph,
-      box / 2 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2,
-      box / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2,
+      (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2,
+      (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2,
     );
     return { image: c, size };
   }

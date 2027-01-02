@@ -1,6 +1,6 @@
 // One schema drives defaults, validation, URL parameters and the settings panel.
 
-import { DEFAULT_FONT, FAMILIES, FONT_NAME, FONTS, LISTS } from "./fonts.js";
+import { FAMILIES, FONT_NAME, isBuiltIn, PICKS } from "./fonts.js";
 import { skyByTime } from "./sun.js";
 
 // `sharp` turns gusts from a sway into bursts between lulls; `reach` scales eddy width.
@@ -61,13 +61,13 @@ export const SCHEMA = {
   direction: range("Wind", "Wind direction", 0.35, -1, 1, 0.05),
   eddySize:  range("Wind", "Eddy size", 1, 0.4, 2.5, 0.05),
 
-  family:    choice("Letters", "Family", "Serif", [...Object.keys(LISTS), "Mix"]),
-  // The choices for `font` depend on the family, so it has no fixed options.
-  font:      choice("Letters", "Font", DEFAULT_FONT, null),
+  family:    choice("Letters", "Typeface", "Serif", [...Object.keys(PICKS), "Mix"]),
+  // Each family's typeface is picked in the Fonts view.
   ...Object.fromEntries(Object.entries(FAMILIES).map(([family, names]) =>
-    [LISTS[family], { type: "fonts", default: names, options: names, panel: false }])),
+    [PICKS[family], { ...choice("Letters", family, names[0], names), panel: false }])),
   customFonts: { type: "fonts", default: [], panel: false },
-  // `panel: false` settings are set by URL or code.
+  customFont:  { type: "font", default: "", panel: false },       // one of `customFonts`
+  // These two are set by URL or code.
   mix:       { ...choice("Letters", "Letter mix", "english", Object.keys(MIXES)), panel: false },
   capitals:  { ...range("Letters", "Share of capitals", 0.12, 0, 1, 0.01), panel: false },
   minSize:   range("Letters", "Smallest letter (px)", 24, 24, 48, 1),
@@ -86,8 +86,8 @@ function coerce(key, value) {
     const word = String(value);                  // URL values arrive as strings
     return word === "true" || word === "false" ? word === "true" : undefined;
   }
-  if (key === "font") return typeof value === "string" && value ? value : undefined;
-  if (s.type === "fonts") return fontList(s, value);
+  if (s.type === "font") return typeof value === "string" ? value : undefined;
+  if (s.type === "fonts") return fontNames(value);
   if (key === "mix" && value && typeof value === "object") {
     const weights = Object.entries(value)
       .map(([glyph, weight]) => [glyph, Number(weight)])
@@ -97,54 +97,32 @@ function coerce(key, value) {
   return s.options.includes(value) ? value : undefined;
 }
 
-// Font names, as an array or a comma-separated string; only custom ones may be none.
-function fontList({ options }, value) {
+// Custom font names, from an array or a comma-separated string.
+function fontNames(value) {
   if (!Array.isArray(value) && typeof value !== "string") return undefined;
   const names = (Array.isArray(value) ? value : value.split(",")).map((n) => String(n).trim());
-  if (!options) {
-    const custom = (n) => FONT_NAME.test(n) && n !== "Mix" && !Object.hasOwn(FONTS, n);
-    return [...new Set(names.filter(custom))];
-  }
-  const chosen = options.filter((n) => names.includes(n));
-  return chosen.length ? chosen : undefined;
+  return [...new Set(names.filter((n) => FONT_NAME.test(n) && !isBuiltIn(n)))];
 }
 
-// Makes `family` and `font` agree with each other and with the fonts in use.
-function settleFonts(values, patch, before, ignore) {
+// Keeps Custom's typeface and family within the fonts on hand, noting what it refuses.
+function settleCustom(values, patch, before, refused) {
+  const { customFonts } = values;
   const named = (key) => Object.hasOwn(patch, key);
-  const listed = (family) => values[LISTS[family]] ?? [];
-
-  // A font named without a family brings its own, back in use if it was not.
-  if (named("font") && values.font !== "Mix" && !listed(values.family).includes(values.font)) {
-    const preset = Object.keys(FAMILIES).find((f) => FAMILIES[f].includes(values.font));
-    const home = preset ?? (values.customFonts.includes(values.font) ? "Custom" : null);
-    if (!home) {
-      ignore("font", values.font);
-      values.font = before.font;
-    } else if (!named("family")) {
-      values.family = home;
-      if (preset) {
-        values[LISTS[home]] = FAMILIES[home].filter((n) => n === values.font || listed(home).includes(n));
-      }
-    }
+  if (!customFonts.includes(values.customFont)) {
+    if (named("customFont") && values.customFont) refused.set("customFont", values.customFont);
+    const kept = customFonts.includes(before.customFont);
+    values.customFont = kept ? before.customFont : customFonts[0] ?? "";
   }
-  if (values.family === "Custom" && !values.customFonts.length) {
-    if (named("family")) ignore("family", "Custom");
+  if (values.family === "Custom" && !customFonts.length) {
+    if (named("family")) refused.set("family", "Custom");
     values.family = named("family") && before.family !== "Custom" ? before.family : "Serif";
   }
-  if (values.family === "Mix") values.font = "Mix";
-  else {
-    const leavingMix = before.family === "Mix" && !named("font");
-    if (leavingMix || (values.font !== "Mix" && !listed(values.family).includes(values.font))) {
-      values.font = listed(values.family)[0];
-    }
-  }
 }
 
-// The faces the letters are drawn in.
+// The faces the letters are drawn in: the family's typeface, or under Mix every family's.
 export function facesInUse(values) {
-  if (values.family === "Mix") return Object.values(LISTS).flatMap((key) => values[key]);
-  return values.font === "Mix" ? values[LISTS[values.family]] : [values.font];
+  const families = values.family === "Mix" ? Object.keys(PICKS) : [values.family];
+  return families.map((family) => values[PICKS[family]]).filter(Boolean);
 }
 
 // Custom letter mixes are objects, so equal contents must not count as a change.
@@ -155,23 +133,22 @@ export function createConfig(overrides = {}) {
   const listeners = new Set();
   const warned = new Set();      // one warning per setting until it gets a good value
 
-  const ignore = (key, raw) => {
-    if (!warned.has(key)) console.warn(`baskerville: ignored setting ${key}=${raw}`);
-    warned.add(key);
-  };
-
   function set(patch) {
     const before = { ...values };
+    const refused = new Map();                   // key -> the value turned down
     for (const [key, raw] of Object.entries(patch)) {
       const value = Object.hasOwn(SCHEMA, key) ? coerce(key, raw) : undefined;
-      if (value === undefined) {
-        ignore(key, raw);
-        continue;
-      }
-      warned.delete(key);
-      values[key] = value;
+      if (value === undefined) refused.set(key, raw);
+      else values[key] = value;
     }
-    settleFonts(values, patch, before, ignore);
+    settleCustom(values, patch, before, refused);
+    for (const key of Object.keys(patch)) {
+      if (!refused.has(key)) warned.delete(key);
+      else if (!warned.has(key)) {
+        console.warn(`baskerville: ignored setting ${key}=${refused.get(key)}`);
+        warned.add(key);
+      }
+    }
     const changed = new Set(Object.keys(values).filter((k) => !same(values[k], before[k])));
     if (changed.size) listeners.forEach((fn) => fn(values, changed));
   }

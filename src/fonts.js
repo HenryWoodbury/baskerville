@@ -1,16 +1,16 @@
 // The letter faces and families: presets from one table, custom ones from Google Fonts.
 
-const face = (family, file, extra) => ({ family, file, weight: 400, ...extra });
+const face = (family, file, extra) => ({ family, file, ...extra });
 const icons = (style) => face(`Material Symbols ${style}`,
   `material-symbols-${style.toLowerCase()}`, { icons: true });
 
 export const FONTS = {
   "Baskerville":        face("Baskervville", "baskervville"),
   "Castoro":            face("Castoro", "castoro"),
-  "Cormorant Garamond": face("Cormorant Garamond", "cormorant-garamond", { weight: 500 }),
+  "Bodoni Moda":        face("Bodoni Moda", "bodoni-moda"),
   "Jost":               face("Jost", "jost"),
   "Noto Sans":          face("Noto Sans", "noto-sans"),
-  "Source Sans 3":      face("Source Sans 3", "source-sans-3"),
+  "Radio Canada Big":   face("Radio Canada Big", "radio-canada-big"),
   "Roboto Mono":        face("Roboto Mono", "roboto-mono"),
   "JetBrains Mono":     face("JetBrains Mono", "jetbrains-mono"),
   "IBM Plex Mono":      face("IBM Plex Mono", "ibm-plex-mono"),
@@ -19,16 +19,16 @@ export const FONTS = {
 };
 
 export const FAMILIES = {
-  Serif: ["Baskerville", "Castoro", "Cormorant Garamond"],
-  Sans: ["Jost", "Noto Sans", "Source Sans 3"],
+  Serif: ["Baskerville", "Castoro", "Bodoni Moda"],
+  Sans: ["Jost", "Noto Sans", "Radio Canada Big"],
   System: ["Roboto Mono", "JetBrains Mono", "IBM Plex Mono"],
-  Icons: ["Rounded", "Sharp"],
+  "Material Icons": ["Rounded", "Sharp"],
 };
 
-// The setting that lists each family's fonts in use.
-export const LISTS = {
-  Serif: "serifFonts", Sans: "sansFonts", System: "systemFonts", Icons: "iconFonts",
-  Custom: "customFonts",
+// The setting that holds each family's typeface.
+export const PICKS = {
+  Serif: "serifFont", Sans: "sansFont", System: "systemFont", "Material Icons": "iconFont",
+  Custom: "customFont",
 };
 
 export const DEFAULT_FONT = "Baskerville";
@@ -43,13 +43,17 @@ export const ICONS = String.fromCodePoint(
 
 export const isIcon = (name) => FONTS[name]?.icons === true;
 
+// Whether `name` is a built-in font, by its name here or at Google Fonts.
+export const isBuiltIn = (name) =>
+  Object.entries(FONTS).some(([own, { family }]) => name === own || name === family);
+
 // The family named by a Google Fonts specimen link, or null.
 export function fontFromLink(text) {
   const link = text.trim();
   let url, name;
   try {
     url = new URL(/^https?:/i.test(link) ? link : `https://${link}`);
-    const found = url.pathname.match(/^\/(?:noto\/)?specimen\/([^/]+)\/?$/);
+    const found = url.pathname.match(/^\/(?:noto\/)?specimen\/([^/]+)/);    // any tab
     if (url.hostname !== "fonts.google.com" || !found) return null;
     name = decodeURIComponent(found[1].replace(/\+/g, " "));
   } catch {
@@ -65,35 +69,38 @@ const SUBSETS = {
     "U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113",
 };
 
-function register(family, file, weight, unicodeRange) {
+function register(family, file, descriptors) {
   const url = new URL(`../fonts/${file}.woff2`, import.meta.url);
-  const descriptors = { weight: String(weight), ...(unicodeRange && { unicodeRange }) };
   document.fonts.add(new FontFace(family, `url("${url}")`, descriptors));
 }
 
 // Called once at startup; importing this module stays safe outside a browser.
 export function registerFonts() {
-  for (const { family, file, weight, icons: isIconFont } of Object.values(FONTS)) {
-    if (isIconFont) register(family, `${file}-icons`, weight);
+  for (const { family, file, icons: isIconFont } of Object.values(FONTS)) {
+    if (isIconFont) register(family, `${file}-icons`);
     else {
-      for (const subset in SUBSETS) register(family, `${file}-${subset}`, weight, SUBSETS[subset]);
+      for (const subset in SUBSETS) {
+        register(family, `${file}-${subset}`, { unicodeRange: SUBSETS[subset] });
+      }
     }
   }
   // Bold text in the boxes.
-  register(FONTS[DEFAULT_FONT].family, "baskervville-bold-latin", 700, SUBSETS.latin);
+  const bold = { weight: "700", unicodeRange: SUBSETS.latin };
+  register(FONTS[DEFAULT_FONT].family, "baskervville-bold-latin", bold);
 }
 
 // A custom font goes by its Google Fonts family name.
-const faceOf = (name) => FONTS[name] ?? { family: name, weight: 400 };
-const shorthand = (name, size) => `${faceOf(name).weight} ${size}px "${faceOf(name).family}"`;
+const isPreset = (name) => Object.hasOwn(FONTS, name);
+const familyOf = (name) => isPreset(name) ? FONTS[name].family : name;
 
-// What to draw with: the chosen face, else the default, else any serif.
-export const cssFont = (name, size) =>
-  `${shorthand(name, size)}, "${FONTS[DEFAULT_FONT].family}", serif`;
+// The chosen face, else the default, else any serif.
+export const fontStack = (name) => `"${familyOf(name)}", "${FONTS[DEFAULT_FONT].family}", serif`;
+export const cssFont = (name, size) => `${size}px ${fontStack(name)}`;
 
 const stylesheets = new Map();   // custom font name -> the promise of its stylesheet
 
-function linkGoogle(name) {
+// Adds a custom font's stylesheet; the browser fetches the font itself once text needs it.
+export function linkGoogle(name) {
   if (!stylesheets.has(name)) {
     stylesheets.set(name, new Promise((resolve, reject) => {
       // Every weight is asked for, so a font without a regular one still answers.
@@ -124,12 +131,12 @@ function within(promise, name) {
 }
 
 async function fetchFont(name) {
-  if (!FONTS[name]) await linkGoogle(name);
+  if (!isPreset(name)) await linkGoogle(name);
   // A preset loads both its subsets; a custom face has to cover plain Latin letters.
-  const sample = isIcon(name) ? ICONS.join("") : FONTS[name] ? "aĀ" : "a";
-  const faces = await document.fonts.load(shorthand(name, 48), sample);
+  const sample = isIcon(name) ? ICONS.join("") : isPreset(name) ? "aĀ" : "a";
+  const faces = await document.fonts.load(`48px "${familyOf(name)}"`, sample);
   if (!faces.length) throw new Error(`The ${name} font did not load.`);
 }
 
 // Loads what the app draws, since canvas silently substitutes for a face that isn't ready.
-export const loadFont = (name) => FONTS[name] ? fetchFont(name) : within(fetchFont(name), name);
+export const loadFont = (name) => isPreset(name) ? fetchFont(name) : within(fetchFont(name), name);

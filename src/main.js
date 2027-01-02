@@ -1,5 +1,5 @@
 import { createConfig, CURRENTS, facesInUse } from "./config.js";
-import { DEFAULT_FONT, LISTS, loadFont, registerFonts } from "./fonts.js";
+import { DEFAULT_FONT, loadFont, PICKS, registerFonts } from "./fonts.js";
 import { createFontsView } from "./fontsview.js";
 import { createWorld } from "./world.js";
 import { createRenderer } from "./render.js";
@@ -56,7 +56,7 @@ function applySettings(values, changed) {
     applyTheme(values.theme);
   }
   if (changed.has("customFonts")) saveFonts(values.customFonts);
-  if (["family", "font", ...Object.values(LISTS)].some((key) => changed.has(key))) useFaces();
+  if (["family", ...Object.values(PICKS)].some((key) => changed.has(key))) useFaces();
   if (["theme", "minSize", "depth"].some((k) => changed.has(k))) renderer.invalidate();
 }
 

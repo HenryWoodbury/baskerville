@@ -75,21 +75,22 @@ The farthest letters are never smaller than 24px. Their opacity never drops belo
 
 ## Fonts
 
-Under Letters, “Family” is Serif, Sans, System, Icons, Custom, or Mix, and “Font” picks one of the
-family’s fonts or its own Mix. A Mix gives each of its fonts an equal share of the letters.
+The families are Serif, Sans, System, Material Icons, and Custom. Each stands for one typeface,
+picked in the Fonts view. Under Letters, “Typeface” offers those typefaces and Mix, which gives each
+of them an equal share of the letters.
 
-- Serif: Baskerville (Google's "Baskervville", the default), Castoro, Cormorant Garamond
-- Sans: Jost, Noto Sans, Source Sans 3
+- Serif: Baskerville (Google's "Baskervville", the default), Castoro, Bodoni Moda
+- Sans: Jost, Noto Sans, Radio Canada Big
 - System: Roboto Mono, JetBrains Mono, IBM Plex Mono
-- Icons: Material Symbols Rounded and Sharp, showing the icons in `ICONS`
+- Material Icons: Material Symbols Rounded and Sharp, showing the icons in `ICONS`
 - Custom: fonts added in the Fonts view by their Google Fonts page link
 
-The Fonts view ticks preset fonts in and out of use. Preset fonts are self-hosted in `fonts/` beside
-their licenses: SIL Open Font License for the text faces, Apache 2.0 for the icons. Custom fonts
-load from Google Fonts in the visitor’s browser, and the list is saved there.
+Preset fonts are self-hosted in `fonts/` beside their licenses: SIL Open Font License for the text
+faces, Apache 2.0 for the icons. Custom fonts load from Google Fonts in the visitor’s browser, and
+the list of them is saved there.
 
-The URL takes `family`, `font`, `serifFonts`, `sansFonts`, `systemFonts`, `iconFonts` and
-`customFonts`, with lists separated by commas: `?family=Sans&font=Mix&sansFonts=Jost,Noto+Sans`.
+The URL takes `family`, `serifFont`, `sansFont`, `systemFont`, `iconFont`, `customFont`, and
+`customFonts`, a comma-separated list: `?family=Sans&sansFont=Noto+Sans`.
 
 The makers of the preset fonts are credited in the Credits view in `index.html`.
 Faces with a smaller x-height than the default are scaled up to match it.

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { THEMES } from "../src/config.js";
-import { FONTS } from "../src/fonts.js";
 import { atlasSizeFor, legibleAlpha } from "../src/render.js";
 
 // WCAG relative luminance and contrast, worked out apart from the renderer's own.
@@ -54,9 +53,9 @@ test("letter sprites stay within memory however many faces are mixed", () => {
   // Three mips of each glyph, in boxes 1.6 times their size, at four bytes a pixel.
   const bytes = (size, glyphs) =>
     [1, 2, 4].reduce((sum, k) => sum + glyphs * ((size * 1.6) / k) ** 2 * 4, 0);
-  const all = Object.keys(FONTS);                // nine text faces and two icon faces
+  const mix = ["Baskerville", "Jost", "Roboto Mono", "Rounded", "Lobster"];   // one a family
   for (const wanted of [150, 480]) {
-    assert.ok(bytes(atlasSizeFor(wanted, all, 1), 9 * 52 + 2 * 35) <= 200e6);
+    assert.ok(bytes(atlasSizeFor(wanted, mix, 1), 4 * 52 + 35) <= 200e6);
   }
   assert.equal(atlasSizeFor(153.6, ["Baskerville"], 1), 192);       // one font is not held back
   assert.equal(atlasSizeFor(480, ["Baskerville"], 1), 512);

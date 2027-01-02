@@ -1,4 +1,6 @@
+/* Native controls are dark on every sky but soot. */
 :root {
+  color-scheme: dark;
   --veil: rgba(14, 20, 34, 0.86);
   --sheet: rgba(14, 20, 34, 0.96);
   --rule: rgba(238, 240, 244, 0.22);
@@ -11,6 +13,7 @@
 }
 
 :root[data-theme="soot"] {
+  color-scheme: light;
   --veil: rgba(255, 255, 255, 0.92);
   --sheet: rgba(255, 255, 255, 0.97);
   --rule: rgba(34, 29, 23, 0.25);
@@ -105,6 +108,19 @@ html, body {
   border-bottom: 1px solid var(--rule);
 }
 .box-header h2 { margin: 0 auto 0 0; font-size: 21px; font-weight: 400; font-style: italic; }
+.box-header button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.box-header button:hover, .box-header button:focus-visible { opacity: 1; }
 .box-body {
   grid-area: 2 / 1;
   min-height: 0;
@@ -126,7 +142,6 @@ body.bare #panel-toggle { display: none; }
   cursor: pointer;
 }
 .check input { margin: 0; accent-color: var(--ink); }
-#panel .check:has(:disabled) { cursor: default; }
 #panel .check + .row { margin-top: 10px; }
 
 #panel fieldset {
@@ -147,8 +162,6 @@ body.bare #panel-toggle { display: none; }
   font-style: italic;
 }
 
-.row[hidden] { display: none; }
-
 .row {
   clear: both;
   display: grid;
@@ -165,7 +178,7 @@ body.bare #panel-toggle { display: none; }
   font: inherit;
   color: inherit;
   background: transparent;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--ink);
   padding: 2px 6px;
 }
 
@@ -220,6 +233,7 @@ body.bare #panel-toggle { display: none; }
 /* The Custom family's fonts and the form that adds one. */
 .custom-fonts { list-style: none; margin: 10px 0; padding: 0; }
 .custom-fonts li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#panel .custom-fonts .check { margin-top: 0; }     /* level with its Remove button */
 .custom-fonts button, .reading form .button {
   background: none;
   color: inherit;
@@ -238,17 +252,4 @@ body.bare #panel-toggle { display: none; }
   border: 1px solid var(--ink);
 }
 .reading form input::placeholder { color: inherit; opacity: 0.75; }
-.reading [role="alert"]:empty { display: none; }
-.box-header button {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  opacity: 0.7;
-  cursor: pointer;
-}
-.box-header button:hover, .box-header button:focus-visible { opacity: 1; }
+.reading [role="alert"]:empty { margin: 0; }  /* stays in place to be announced */
