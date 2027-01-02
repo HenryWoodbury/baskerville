@@ -256,5 +256,7 @@ export function createBank(config, view) {
     }).reverse();
   }
 
-  return { catch: catchLetter, step, place, count, refit, clear };
+  const letters = () => layers.flatMap((layer) => layer.letters);
+
+  return { catch: catchLetter, step, place, count, refit, clear, letters };
 }

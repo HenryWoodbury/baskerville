@@ -36,5 +36,8 @@ export function createWorld(config, view, wind = createWind(config)) {
     bank.clear();
   }
 
-  return { bank, flurry, step, restart };
+  // Takes faces that are ready to draw.
+  const setFaces = (names) => flurry.setFaces(names, bank.letters());
+
+  return { bank, flurry, step, restart, setFaces };
 }

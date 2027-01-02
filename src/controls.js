@@ -1,7 +1,5 @@
 // The panel and its views: what opens, what hides, and where focus goes.
 
-import { cssFont } from "./fonts.js";
-
 // The footer switches the panel between its views, and closing it returns to the first.
 export function setupViews(panel) {
   const title = panel.querySelector("h2");
@@ -32,9 +30,6 @@ export function setupViews(panel) {
   });
 
   panel.querySelector(".year").textContent = new Date().getFullYear();
-  for (const heading of panel.querySelectorAll("[data-font]")) {
-    heading.style.font = cssFont(heading.dataset.font, 18);
-  }
 }
 
 let putAway = false;             // the panel was open when the controls were hidden

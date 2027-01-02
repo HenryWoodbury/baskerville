@@ -1,5 +1,6 @@
-import { createConfig, CURRENTS } from "./config.js";
-import { DEFAULT_FONT, loadFont, registerFonts } from "./fonts.js";
+import { createConfig, CURRENTS, facesInUse } from "./config.js";
+import { DEFAULT_FONT, LISTS, loadFont, registerFonts } from "./fonts.js";
+import { createFontsView } from "./fontsview.js";
 import { createWorld } from "./world.js";
 import { createRenderer } from "./render.js";
 import { createPanel } from "./panel.js";
@@ -9,9 +10,11 @@ import { attachGestures } from "./gestures.js";
 
 const MAX_DT = 1 / 30;
 const PREWARM_SECONDS = 26;      // open mid-snowfall rather than on an empty sky
+const SAVED_FONTS = "baskerville.customFonts";
 
 const canvas = document.getElementById("sky");
-const config = createConfig(Object.fromEntries(new URLSearchParams(location.search)));
+// The URL outranks the custom fonts this browser has saved.
+const config = createConfig({ ...savedFonts(), ...Object.fromEntries(new URLSearchParams(location.search)) });
 const view = { width: 0, height: 0 };
 const world = createWorld(config, view);
 const { bank, flurry } = world;
@@ -52,17 +55,41 @@ function applySettings(values, changed) {
   if (changed.has("theme")) {
     applyTheme(values.theme);
   }
-  if (changed.has("font")) useFont();
+  if (changed.has("customFonts")) saveFonts(values.customFonts);
+  if (["family", "font", ...Object.values(LISTS)].some((key) => changed.has(key))) useFaces();
   if (["theme", "minSize", "depth"].some((k) => changed.has(k))) renderer.invalidate();
 }
 
-// Loads the chosen face, then draws with it unless the choice has moved on meanwhile.
-async function useFont() {
-  const name = config.values.font;
-  const loaded = await loadFont(name).then(() => true, (error) => (console.warn(error), false));
-  if (config.values.font !== name) return;
-  renderer.setFont(name);        // a face that failed falls back, see cssFont
-  showNotice(loaded ? "" : `The ${name} font did not load, so a substitute is showing.`);
+// Loads the chosen faces, then draws with them unless the choice has moved on meanwhile.
+async function useFaces() {
+  const names = facesInUse(config.values);
+  const results = await Promise.allSettled(names.map(loadFont));
+  if (facesInUse(config.values).join() !== names.join()) return;
+  const ready = names.filter((_, i) => results[i].status === "fulfilled");
+  const failed = names.filter((name) => !ready.includes(name));
+  results.forEach((r) => r.reason && console.warn(r.reason));
+  const drawn = ready.length ? ready : [DEFAULT_FONT];
+  renderer.setFaces(drawn);
+  world.setFaces(drawn);
+  showNotice(failed.length ? `These fonts did not load: ${failed.join(", ")}.` : "");
+}
+
+// Storage can be switched off, in which case custom fonts last only as long as the page.
+function savedFonts() {
+  try {
+    const names = JSON.parse(localStorage.getItem(SAVED_FONTS));
+    return Array.isArray(names) ? { customFonts: names } : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveFonts(names) {
+  try {
+    localStorage.setItem(SAVED_FONTS, JSON.stringify(names));
+  } catch (error) {
+    console.warn(error);
+  }
 }
 
 async function start() {
@@ -72,9 +99,10 @@ async function start() {
   // The default is also the fallback and size reference; without it, serif stands in.
   await loadFont(DEFAULT_FONT).catch(console.warn);
   renderer.resize();
-  await useFont();
+  await useFaces();
   config.subscribe(applySettings);
   createPanel(document.getElementById("panel"), document.getElementById("panel-toggle"), config);
+  createFontsView(document.getElementById("fonts"), config);
   for (let t = 0; t < PREWARM_SECONDS; t += MAX_DT) advance(MAX_DT);
 
   attachGestures(canvas, config);
@@ -89,10 +117,10 @@ async function start() {
     renderer.invalidate();
   });
   addEventListener("keydown", (e) => {
-    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("select")) return;
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("select, input[type=text]")) return;
     if (e.key === "h" || e.key === "H") toggleControls();
     if (e.key === "m" || e.key === "M") toggleSettings();
-    // Space is left alone while focus is on a button, a checkbox, or in Help or Credits.
+    // Space is left alone while focus is on a button, a checkbox, or in a reading view.
     if (e.code === "Space" && !e.target.closest?.("button, .check, .reading")) {
       e.preventDefault();
       setPaused(!paused);

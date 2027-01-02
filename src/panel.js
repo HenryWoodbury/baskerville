@@ -2,6 +2,7 @@
 
 import { SCHEMA } from "./config.js";
 import { blurAfterMouse, controlsHidden } from "./controls.js";
+import { LISTS } from "./fonts.js";
 
 export function createPanel(root, button, config) {
   const body = root.querySelector("#settings");
@@ -31,7 +32,7 @@ export function createPanel(root, button, config) {
 
     if (s.type === "choice") {
       input = document.createElement("select");
-      for (const o of s.options) input.add(new Option(o, o));
+      for (const o of s.options ?? []) input.add(new Option(o, o));
     } else {
       input = document.createElement("input");
       input.type = "range";
@@ -51,9 +52,22 @@ export function createPanel(root, button, config) {
 
   keepOpen(root, groups.get("Appearance"));
 
+  const family = fields.get("family").input, font = fields.get("font").input;
+  const fontKeys = ["family", "font", ...Object.values(LISTS)];
+
+  // The Font choices follow the family; with Mix as the family there is nothing to pick.
+  function offerFonts(values) {
+    const names = values.family === "Mix" ? [] : [...values[LISTS[values.family]], "Mix"];
+    font.replaceChildren(...names.map((name) => new Option(name, name)));
+    font.value = values.font;
+    font.parentElement.hidden = !names.length;
+    family.querySelector('option[value="Custom"]').disabled = !values.customFonts.length;
+  }
+
   function sync(values, changed) {
+    if (fontKeys.some((key) => changed.has(key))) offerFonts(values);
     for (const key of changed) {
-      if (!fields.has(key)) continue;
+      if (key === "font" || !fields.has(key)) continue;
       const { input, readout } = fields.get(key);
       if (input.type === "checkbox") input.checked = values[key];
       else input.value = values[key];
@@ -63,11 +77,11 @@ export function createPanel(root, button, config) {
 
   blurAfterMouse(button);
   config.subscribe(sync);
-  sync(config.values, fields.keys());
+  sync(config.values, new Set(Object.keys(config.values)));
 }
 
 // A labeled checkbox.
-function checkRow(text) {
+export function checkRow(text) {
   const label = document.createElement("label");
   label.className = "check";
   const box = Object.assign(document.createElement("input"), { type: "checkbox" });

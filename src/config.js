@@ -1,6 +1,6 @@
 // One schema drives defaults, validation, URL parameters and the settings panel.
 
-import { DEFAULT_FONT, FONTS } from "./fonts.js";
+import { DEFAULT_FONT, FAMILIES, FONT_NAME, FONTS, LISTS } from "./fonts.js";
 import { skyByTime } from "./sun.js";
 
 // `sharp` turns gusts from a sway into bursts between lulls; `reach` scales eddy width.
@@ -61,7 +61,12 @@ export const SCHEMA = {
   direction: range("Wind", "Wind direction", 0.35, -1, 1, 0.05),
   eddySize:  range("Wind", "Eddy size", 1, 0.4, 2.5, 0.05),
 
-  font:      choice("Letters", "Font", DEFAULT_FONT, Object.keys(FONTS)),
+  family:    choice("Letters", "Family", "Serif", [...Object.keys(LISTS), "Mix"]),
+  // The choices for `font` depend on the family, so it has no fixed options.
+  font:      choice("Letters", "Font", DEFAULT_FONT, null),
+  ...Object.fromEntries(Object.entries(FAMILIES).map(([family, names]) =>
+    [LISTS[family], { type: "fonts", default: names, options: names, panel: false }])),
+  customFonts: { type: "fonts", default: [], panel: false },
   // `panel: false` settings are set by URL or code.
   mix:       { ...choice("Letters", "Letter mix", "english", Object.keys(MIXES)), panel: false },
   capitals:  { ...range("Letters", "Share of capitals", 0.12, 0, 1, 0.01), panel: false },
@@ -81,6 +86,8 @@ function coerce(key, value) {
     const word = String(value);                  // URL values arrive as strings
     return word === "true" || word === "false" ? word === "true" : undefined;
   }
+  if (key === "font") return typeof value === "string" && value ? value : undefined;
+  if (s.type === "fonts") return fontList(s, value);
   if (key === "mix" && value && typeof value === "object") {
     const weights = Object.entries(value)
       .map(([glyph, weight]) => [glyph, Number(weight)])
@@ -88,6 +95,56 @@ function coerce(key, value) {
     return weights.length ? Object.fromEntries(weights) : undefined;
   }
   return s.options.includes(value) ? value : undefined;
+}
+
+// Font names, as an array or a comma-separated string; only custom ones may be none.
+function fontList({ options }, value) {
+  if (!Array.isArray(value) && typeof value !== "string") return undefined;
+  const names = (Array.isArray(value) ? value : value.split(",")).map((n) => String(n).trim());
+  if (!options) {
+    const custom = (n) => FONT_NAME.test(n) && n !== "Mix" && !Object.hasOwn(FONTS, n);
+    return [...new Set(names.filter(custom))];
+  }
+  const chosen = options.filter((n) => names.includes(n));
+  return chosen.length ? chosen : undefined;
+}
+
+// Makes `family` and `font` agree with each other and with the fonts in use.
+function settleFonts(values, patch, before, ignore) {
+  const named = (key) => Object.hasOwn(patch, key);
+  const listed = (family) => values[LISTS[family]] ?? [];
+
+  // A font named without a family brings its own, back in use if it was not.
+  if (named("font") && values.font !== "Mix" && !listed(values.family).includes(values.font)) {
+    const preset = Object.keys(FAMILIES).find((f) => FAMILIES[f].includes(values.font));
+    const home = preset ?? (values.customFonts.includes(values.font) ? "Custom" : null);
+    if (!home) {
+      ignore("font", values.font);
+      values.font = before.font;
+    } else if (!named("family")) {
+      values.family = home;
+      if (preset) {
+        values[LISTS[home]] = FAMILIES[home].filter((n) => n === values.font || listed(home).includes(n));
+      }
+    }
+  }
+  if (values.family === "Custom" && !values.customFonts.length) {
+    if (named("family")) ignore("family", "Custom");
+    values.family = named("family") && before.family !== "Custom" ? before.family : "Serif";
+  }
+  if (values.family === "Mix") values.font = "Mix";
+  else {
+    const leavingMix = before.family === "Mix" && !named("font");
+    if (leavingMix || (values.font !== "Mix" && !listed(values.family).includes(values.font))) {
+      values.font = listed(values.family)[0];
+    }
+  }
+}
+
+// The faces the letters are drawn in.
+export function facesInUse(values) {
+  if (values.family === "Mix") return Object.values(LISTS).flatMap((key) => values[key]);
+  return values.font === "Mix" ? values[LISTS[values.family]] : [values.font];
 }
 
 // Custom letter mixes are objects, so equal contents must not count as a change.
@@ -98,21 +155,24 @@ export function createConfig(overrides = {}) {
   const listeners = new Set();
   const warned = new Set();      // one warning per setting until it gets a good value
 
+  const ignore = (key, raw) => {
+    if (!warned.has(key)) console.warn(`baskerville: ignored setting ${key}=${raw}`);
+    warned.add(key);
+  };
+
   function set(patch) {
-    const changed = new Set();
+    const before = { ...values };
     for (const [key, raw] of Object.entries(patch)) {
       const value = Object.hasOwn(SCHEMA, key) ? coerce(key, raw) : undefined;
       if (value === undefined) {
-        if (!warned.has(key)) console.warn(`baskerville: ignored setting ${key}=${raw}`);
-        warned.add(key);
+        ignore(key, raw);
         continue;
       }
       warned.delete(key);
-      if (!same(value, values[key])) {
-        values[key] = value;
-        changed.add(key);
-      }
+      values[key] = value;
     }
+    settleFonts(values, patch, before, ignore);
+    const changed = new Set(Object.keys(values).filter((k) => !same(values[k], before[k])));
     if (changed.size) listeners.forEach((fn) => fn(values, changed));
   }
 

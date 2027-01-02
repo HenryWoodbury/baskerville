@@ -2,6 +2,7 @@
 // A letter's distance d runs from 1 (nearest) to config.depth (farthest).
 
 import { MIXES } from "./config.js";
+import { DEFAULT_FONT, ICONS, isIcon } from "./fonts.js";
 import { fieldWidth, rand } from "./util.js";
 import { Z_SCALE } from "./wind.js";
 
@@ -17,6 +18,10 @@ export function createFlurry(config, wind, view, bank) {
   let departures = 0;            // letters leaving a second, smoothed
   let range = config.values.depth;
   let glyphs = [], cumulative = [];
+  let faces = [DEFAULT_FONT];    // the loaded faces letters are drawn in
+
+  // A lone face takes no random number.
+  const pickFace = () => faces.length > 1 ? faces[Math.floor(Math.random() * faces.length)] : faces[0];
 
   function setMix() {
     const { mix } = config.values;
@@ -26,7 +31,9 @@ export function createFlurry(config, wind, view, bank) {
     cumulative = weights.map(([, w]) => (sum += w));
   }
 
-  function pickGlyph() {
+  // Icon faces draw from the icons; the rest draw letters from the mix.
+  function pickGlyph(face) {
+    if (isIcon(face)) return ICONS[Math.floor(Math.random() * ICONS.length)];
     const r = Math.random() * cumulative[cumulative.length - 1];
     const glyph = glyphs[cumulative.findIndex((c) => r < c)];
     return Math.random() < config.values.capitals ? glyph.toUpperCase() : glyph;
@@ -42,8 +49,10 @@ export function createFlurry(config, wind, view, bank) {
     // Skewed toward the far side, so a few large letters pass in front of many small ones.
     const d = 1 + (config.values.depth - 1) * Math.pow(Math.random(), 0.65);
     const span = halfW(d) + margin();
+    const face = pickFace();
     return {
-      glyph: pickGlyph(),
+      glyph: pickGlyph(face),
+      face,
       tone: Math.random(),         // picks an ink where the sky has more than one
       x: rand(-span, span),
       y: -halfH(d) - margin() - rand(0, 40),
@@ -156,7 +165,20 @@ export function createFlurry(config, wind, view, bank) {
       letters.length = 0;
       owed = departures = 0;
     },
-    reletter() { setMix(); for (const p of letters) p.glyph = pickGlyph(); },
+    reletter() {
+      setMix();
+      for (const p of letters) if (!isIcon(p.face)) p.glyph = pickGlyph(p.face);
+    },
+    // Redraws every letter, aloft or settled, in a face in use; text keeps its character.
+    setFaces(names, settled) {
+      if (names.join() === faces.join()) return;
+      faces = names;
+      for (const p of [...letters, ...settled]) {
+        const wasIcon = isIcon(p.face);
+        p.face = pickFace();
+        if (isIcon(p.face) !== wasIcon) p.glyph = pickGlyph(p.face);
+      }
+    },
     // Move letters into a new depth range without shifting them on screen.
     redepth() {
       const next = config.values.depth;

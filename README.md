@@ -11,7 +11,7 @@ python3 -m http.server 8137
 Open <http://localhost:8137>. The eye button, or `M`, opens and closes the Settings panel. `Space`,
 or the button in the panel’s header, pauses and resumes. `H` hides and shows the controls.
 The restart button in the panel’s header begins the snowfall again from an empty sky.
-The panel’s footer switches between Settings, Help and Credits.
+The panel’s footer switches between Settings, Fonts, Help, and Credits.
 
 “Keep open”, under Appearance in the Settings panel, locks it open; closing the panel unlocks it.
 
@@ -75,10 +75,25 @@ The farthest letters are never smaller than 24px. Their opacity never drops belo
 
 ## Fonts
 
-Baskerville (Google's "Baskervville", the default), Libre Baskerville, Castoro and Cormorant
-Garamond, all from Google Fonts under the SIL Open Font License, self-hosted in `fonts/` beside
-their licenses. The makers are credited in the Credits view in `index.html`.
+Under Letters, “Family” is Serif, Sans, System, Icons, Custom, or Mix, and “Font” picks one of the
+family’s fonts or its own Mix. A Mix gives each of its fonts an equal share of the letters.
+
+- Serif: Baskerville (Google's "Baskervville", the default), Castoro, Cormorant Garamond
+- Sans: Jost, Noto Sans, Source Sans 3
+- System: Roboto Mono, JetBrains Mono, IBM Plex Mono
+- Icons: Material Symbols Rounded and Sharp, showing the icons in `ICONS`
+- Custom: fonts added in the Fonts view by their Google Fonts page link
+
+The Fonts view ticks preset fonts in and out of use. Preset fonts are self-hosted in `fonts/` beside
+their licenses: SIL Open Font License for the text faces, Apache 2.0 for the icons. Custom fonts
+load from Google Fonts in the visitor’s browser, and the list is saved there.
+
+The URL takes `family`, `font`, `serifFonts`, `sansFonts`, `systemFonts`, `iconFonts` and
+`customFonts`, with lists separated by commas: `?family=Sans&font=Mix&sansFonts=Jost,Noto+Sans`.
+
+The makers of the preset fonts are credited in the Credits view in `index.html`.
 Faces with a smaller x-height than the default are scaled up to match it.
 Bold text in the interface uses the Latin subset of Baskervville Bold.
 
-To add a face, put its two subset files in `fonts/` and add a line to `FONTS` in `src/fonts.js`.
+To add a preset, put its two subset files in `fonts/`, then add it to `FONTS` and `FAMILIES` in
+`src/fonts.js`.

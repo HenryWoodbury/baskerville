@@ -79,7 +79,7 @@ html, body {
 /* The page title, for screen readers. */
 .offscreen { position: absolute; clip-path: inset(50%); white-space: nowrap; }
 
-/* One box with three views: the settings set its height, and the others fill it. */
+/* One box with several views: the settings set its height, and the others fill it. */
 #panel {
   position: fixed;
   inset: auto;
@@ -126,6 +126,7 @@ body.bare #panel-toggle { display: none; }
   cursor: pointer;
 }
 .check input { margin: 0; accent-color: var(--ink); }
+#panel .check:has(:disabled) { cursor: default; }
 #panel .check + .row { margin-top: 10px; }
 
 #panel fieldset {
@@ -145,6 +146,8 @@ body.bare #panel-toggle { display: none; }
   font-size: 18px;
   font-style: italic;
 }
+
+.row[hidden] { display: none; }
 
 .row {
   clear: both;
@@ -194,20 +197,16 @@ body.bare #panel-toggle { display: none; }
   border: 1px solid var(--rule);
 }
 
-/* Help and Credits. */
+/* Fonts, Help and Credits. */
 .reading { contain: size; line-height: 1.45; }      /* adds nothing to the panel's height */
 .reading h3 { margin: 16px 0 0; font-size: 19px; font-weight: 400; font-style: italic; }
-.reading h4 { margin: 24px 0 0; }
+.reading h4 { margin: 24px 0 0; font-size: 18px; font-weight: 400; }
 .reading p { margin: 10px 0; }
 .reading > p:first-child { margin-top: 0; }
 .reading section { border-top: 1px solid var(--rule); margin-top: 16px; }
 .reading .copyright { border-top: 1px solid var(--rule); margin: 16px 0 0; padding-top: 16px; }
 .reading a { color: inherit; text-underline-offset: 3px; }
 .reading .links { display: flex; gap: 16px; }
-.reading figure { margin: 10px 0; padding-left: 12px; border-left: 2px solid var(--rule); }
-.reading blockquote { margin: 0; }
-.reading blockquote p { margin: 0; font-style: italic; }
-.reading figcaption { font-size: 14px; opacity: 0.8; }
 .reading .button {
   display: inline-block;
   padding: 5px 12px;
@@ -215,6 +214,31 @@ body.bare #panel-toggle { display: none; }
   text-decoration: none;
 }
 .reading .button:hover { text-decoration: underline; }
+.reading > section:first-child { border-top: 0; margin-top: 0; }
+.reading > section:first-child h3 { margin-top: 0; }
+
+/* The Custom family's fonts and the form that adds one. */
+.custom-fonts { list-style: none; margin: 10px 0; padding: 0; }
+.custom-fonts li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.custom-fonts button, .reading form .button {
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.custom-fonts button { border: 0; padding: 5px 4px; text-decoration: underline; }
+.reading form { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; }
+.reading form label { grid-column: 1 / -1; }
+.reading form input {
+  min-width: 0;
+  padding: 4px 6px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--ink);
+}
+.reading form input::placeholder { color: inherit; opacity: 0.75; }
+.reading [role="alert"]:empty { display: none; }
 .box-header button {
   display: grid;
   place-items: center;

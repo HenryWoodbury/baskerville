@@ -1,12 +1,16 @@
 // Draws the sky and the letters, far to near, with atmospheric perspective.
 
 import { resolveTheme, THEMES } from "./config.js";
-import { cssFont, DEFAULT_FONT } from "./fonts.js";
+import { cssFont, DEFAULT_FONT, ICONS, isIcon } from "./fonts.js";
 
 const MIN_CONTRAST = 3;          // WCAG threshold for large text (24px and up)
 const MIPS = 3;
 const ATLAS_STEP = 64;           // sprite sizes round up to this, so sliders rarely rebuild them
 const FACE_BIAS = 0.35;          // below 1, a turning letter lingers face-on and snaps past edge-on
+const ICON_SCALE = 0.8;          // icons fill their box, so they draw smaller to match letters
+const ATLAS_BYTES = 200e6;       // sprite memory a phone can be expected to give
+// Bytes one glyph's mips take for each squared px of atlas size.
+const MIP_BYTES = 4 * 1.6 ** 2 * (1 + 1 / 4 + 1 / 16);
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 function luminance(color) {
@@ -37,15 +41,22 @@ export function legibleAlpha(sky, ink) {
   return 1;
 }
 
+// The sprite size for letters `wanted` px big, held down when many faces would overrun memory.
+export function atlasSizeFor(wanted, faces, inks) {
+  const glyphs = inks * faces.reduce((sum, name) => sum + (isIcon(name) ? ICONS.length : 52), 0);
+  const most = Math.floor(Math.sqrt(ATLAS_BYTES / (glyphs * MIP_BYTES)) / 16) * 16;
+  return Math.min(Math.ceil(wanted / ATLAS_STEP) * ATLAS_STEP, most);
+}
+
 export function createRenderer(canvas, config, view) {
   const ctx = canvas.getContext("2d", { alpha: false });
-  const atlas = new Map();       // shade and glyph -> mip levels, largest first
+  const atlas = new Map();       // face, shade and glyph -> mip levels, largest first
   let dpr = 1, background, atlasSize = 0;
   let atlasKey = "";
   let inks = [];                 // letter colors of the sky being drawn
   let floors = [];               // lowest legible opacity for each ink
-  let face = DEFAULT_FONT;       // the font being drawn; changes only once loaded
-  let optical = 1;               // size boost for faces with a small x-height
+  let faces = [DEFAULT_FONT];    // the fonts being drawn; they change only once loaded
+  let optical = new Map();       // face -> size factor that evens out how large each looks
 
   function xHeight(name) {
     ctx.font = cssFont(name, 100);
@@ -58,10 +69,13 @@ export function createRenderer(canvas, config, view) {
     const { sky, letters } = THEMES[theme];
     inks = letters;
     floors = inks.map((ink) => legibleAlpha(sky, ink));
-    // No face may look smaller than the default does at the same setting.
-    optical = Math.max(1, xHeight(DEFAULT_FONT) / xHeight(face));
-    atlasSize = Math.ceil((minSize * depth * dpr * optical) / ATLAS_STEP) * ATLAS_STEP;
-    const key = `${face} ${theme} ${atlasSize}`;
+    // No text face may look smaller than the default does at the same setting.
+    const base = xHeight(DEFAULT_FONT);
+    optical = new Map(faces.map((name) =>
+      [name, isIcon(name) ? ICON_SCALE : Math.max(1, base / xHeight(name))]));
+    const largest = Math.max(...optical.values());
+    atlasSize = atlasSizeFor(minSize * depth * dpr * largest, faces, inks.length);
+    const key = `${faces.join()} ${theme} ${atlasSize}`;
     if (key !== atlasKey) {
       atlas.clear();
       atlasKey = key;
@@ -81,36 +95,37 @@ export function createRenderer(canvas, config, view) {
     invalidate();
   }
 
-  function sprite(glyph, shade) {
-    const id = shade + glyph;
+  function paint(face, glyph, shade, size) {
+    const box = Math.ceil(size * 1.6);
+    const c = document.createElement("canvas");
+    c.width = c.height = box;
+    const g = c.getContext("2d");
+    g.font = cssFont(face, size);
+    g.fillStyle = inks[shade];
+    // Center the inked shape, so each letter turns about its own middle.
+    const m = g.measureText(glyph);
+    g.fillText(
+      glyph,
+      box / 2 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2,
+      box / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2,
+    );
+    return { image: c, size };
+  }
+
+  // The smallest mip that covers `size`, painted the first time it is wanted.
+  function sprite(face, glyph, shade, size) {
+    const id = `${face} ${shade} ${glyph}`;
     let mips = atlas.get(id);
-    if (mips) return mips;
-    mips = [];
-    for (let level = 0; level < MIPS; level++) {
-      const size = atlasSize / 2 ** level;
-      const box = Math.ceil(size * 1.6);
-      const c = document.createElement("canvas");
-      c.width = c.height = box;
-      const g = c.getContext("2d");
-      g.font = cssFont(face, size);
-      g.fillStyle = inks[shade];
-      // Center the inked shape, so each letter turns about its own middle.
-      const m = g.measureText(glyph);
-      g.fillText(
-        glyph,
-        box / 2 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2,
-        box / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2,
-      );
-      mips.push({ image: c, size });
-    }
-    atlas.set(id, mips);
-    return mips;
+    if (!mips) atlas.set(id, mips = []);
+    let level = 0;
+    while (level < MIPS - 1 && size < atlasSize / 2 ** (level + 1)) level++;
+    return mips[level] ??= paint(face, glyph, shade, atlasSize / 2 ** level);
   }
 
   function drawLetter(p) {
     const { minSize, depth, farAlpha } = config.values;
     const scale = depth / p.d;                       // 1 at the far plane
-    const size = minSize * scale * dpr * optical;
+    const size = minSize * scale * dpr * (optical.get(p.face) ?? 1);
     const x = (view.width / 2 + p.x * scale) * dpr;
     const y = (view.height / 2 + p.y * scale) * dpr;
     const nearness = depth > 1 ? (depth - p.d) / (depth - 1) : 1;
@@ -123,11 +138,9 @@ export function createRenderer(canvas, config, view) {
 
     const shade = Math.floor(p.tone * inks.length);
     const far = Math.max(farAlpha, floors[shade]);
-    const mips = sprite(p.glyph, shade);
-    let level = 0;
-    while (level < MIPS - 1 && size < mips[level + 1].size) level++;
-    const { image } = mips[level];
-    const k = size / mips[level].size;
+    const mip = sprite(p.face, p.glyph, shade, size);
+    const { image } = mip;
+    const k = size / mip.size;
 
     ctx.globalAlpha = (far + (1 - far) * Math.pow(nearness, 0.8)) * p.fade;
     ctx.setTransform(
@@ -154,10 +167,10 @@ export function createRenderer(canvas, config, view) {
     while (next < falling.length) drawLetter(falling[next++]);
   }
 
-  function setFont(name) {
-    face = name;
+  function setFaces(names) {
+    faces = names;
     invalidate();
   }
 
-  return { resize, invalidate, setFont, draw };
+  return { resize, invalidate, setFaces, draw };
 }
