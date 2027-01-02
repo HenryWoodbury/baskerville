@@ -57,8 +57,8 @@ export const SCHEMA = {
   stickiness:   range("Snow", "Stickiness", 0.25, 0, 1, 0.05),
 
   current:   choice("Wind", "Current", "eddies", Object.keys(CURRENTS)),
-  wind:      range("Wind", "Wind strength", 1, 0, 3, 0.05),
-  direction: range("Wind", "Wind direction", 0.35, -1, 1, 0.05),
+  wind:      range("Wind", "Strength", 1, 0, 3, 0.05),
+  direction: range("Wind", "Direction", 0.35, -1, 1, 0.05),
   eddySize:  range("Wind", "Eddy size", 1, 0.4, 2.5, 0.05),
 
   family:    choice("Letters", "Typeface", "Serif", [...Object.keys(PICKS), "Mix"]),
